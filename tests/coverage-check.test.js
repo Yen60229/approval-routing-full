@@ -342,6 +342,30 @@ describe('buildBrokenEntries', () => {
     expect(rows[0].name).toContain('R99');
   });
 
+  it('起點指到 685 未啟用的角色不列（故意停用），完全沒有的角色照列', () => {
+    const rows = Internals().buildBrokenEntries({
+      entries: [mkEntry('1', 'u1', 'R88'), mkEntry('2', 'u2', 'R99')],
+      activeCodes: new Set(['u1', 'u2']),
+      nameByCode,
+      roles,
+      inactiveRoleIds: new Set(['R88']),
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].roleId).toBe('R99');
+  });
+
+  it('role_id 同時有啟用與未啟用記錄時，照啟用的那筆檢查', () => {
+    const rows = Internals().buildBrokenEntries({
+      entries: [mkEntry('1', 'u1', 'R30')],
+      activeCodes: new Set(['u1']),
+      nameByCode,
+      roles,
+      inactiveRoleIds: new Set(['R30']),
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].problem).toBe('no-next');
+  });
+
   it('帳號已停用的人不算（那是 C 區的範圍）', () => {
     expect(Internals().buildBrokenEntries({
       entries: [mkEntry('1', 'gone', 'R30')],

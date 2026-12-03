@@ -36,7 +36,8 @@
  *          「鏈上游」欄顯示有幾個角色的 next_role_id 指向它；有上游者停用會使那些鏈
  *          建立失敗（角色快取只載入啟用中的記錄），確認視窗會醒目警告
  *   G. 起點角色設定不完整 — 686 已經指定起點，685 那一關卻沒設好：
- *      角色根本不存在（或已取消啟用中），或角色在、但沒設下一關也沒勾終點
+ *      角色根本不存在，或角色在、但沒設下一關也沒勾終點
+ *      （A、B、G 三區都不列「取消啟用中」的記錄：那是故意停用的，見 2026-12-03 履歷）
  *        → 沒設下一關者可就地補：一列一個關卡，選好下一關後批量寫回 685
  *          （同名角色是同一關，補的時候同名記錄會一起補，不會只補到其中一筆）
  *          角色不存在者一律紅底、勾不動——新建角色要決定簽核者／單位／職稱，
@@ -128,6 +129,10 @@
  *                             某一批失敗不擋後面的批次，結果視窗講清楚成功幾筆、失敗幾筆
  *                             （kintone 一批整批成功或失敗，失敗的批次重新掃描後仍在清單上）。
  *                             A/G 有先後順序，仍維持遇錯即停
+ *   2026-12-03  Jimmy/Claude  A、B、G 區過濾掉「取消啟用中」的記錄（故意停用，不該再列）：
+ *                             A：686 只有未啟用起點記錄的人不列（另有啟用中空白記錄的照列）；
+ *                             B：掛在 685 未啟用角色上（holder_user 或群組成員）的人不列；
+ *                             G：起點指到 685 未啟用角色的不列，685 完全沒有的角色照列
  */
 (() => {
   'use strict';
@@ -289,8 +294,9 @@
    * G 區：找出「686 已經指定起點，685 那一關卻還沒設定完整」的角色。
    *
    * 兩種不完整：
-   *   missing —— entry_role_id 指到的角色在 685 找不到（沒建、或已取消啟用中），
-   *              這些人一送單就會被擋在「角色不存在或未啟用」
+   *   missing —— entry_role_id 指到的角色在 685 找不到（根本沒建），
+   *              這些人一送單就會被擋在「角色不存在或未啟用」。
+   *              角色在、但取消了啟用中的，視為故意停用，不列
    *   no-next —— 角色在，但同名記錄裡有人沒設下一關、也沒勾終點，鏈走到這關就斷
    *
    * 以 role_name 聚合成一列：同名角色是同一關，補一次就解決所有指到它的人。
@@ -304,15 +310,18 @@
    * @param {Set<string>} opts.activeCodes 使用中的帳號
    * @param {Map<string, string>} opts.nameByCode 帳號 → 姓名
    * @param {Array} opts.roles 685 啟用中的角色
+   * @param {Set<string>} [opts.inactiveRoleIds] 685 未啟用角色的 role_id：故意停用，不列
    * @returns {Array} 影響人數多的排前面
    */
-  const buildBrokenEntries = ({ entries, activeCodes, nameByCode, roles }) => {
+  const buildBrokenEntries = ({ entries, activeCodes, nameByCode, roles, inactiveRoleIds = new Set() }) => {
     const roleById = new Map(roles.map((r) => [r.roleId, r]));
     const rows = new Map();          // 聚合鍵 → 列
 
     for (const e of entries) {
       // 沒填 entry_role_id 的記錄由 A 區處理（那是「還沒設起點」，不是「起點壞掉」）
       if (!e.roleId || !activeCodes.has(e.code)) continue;
+      // 起點指到未啟用的角色：故意停用，不列（同 role_id 另有啟用記錄的照常檢查）
+      if (!roleById.has(e.roleId) && inactiveRoleIds.has(e.roleId)) continue;
 
       const role = roleById.get(e.roleId);
       const status = role ? inspectNextStep(e.roleId, roles) : null;
@@ -461,12 +470,20 @@
    *   roles：啟用角色清單（含 recordId 與現有 holder_user，供 B 區快速指派）
    */
   const fetchRoleCoverage = async () => {
-    const records = await fetchRecordsAll(
-      APP_ID.ROLE_DEFINITION,
-      ['$id', RF.ROLE_ID, RF.ROLE_NAME, RF.HOLDER_TYPE, RF.HOLDER_USER, RF.HOLDER_GROUP,
-       RF.UNIT_NAME, RF.NEXT_ROLE_ID, RF.TITLE_LEVEL, RF.IS_CHAIN_END, RF.SIGNING_MODE],
-      `${RF.IS_ACTIVE} in ("${CHECKBOX.ACTIVE}")`,
-    );
+    const [records, inactiveRecords] = await Promise.all([
+      fetchRecordsAll(
+        APP_ID.ROLE_DEFINITION,
+        ['$id', RF.ROLE_ID, RF.ROLE_NAME, RF.HOLDER_TYPE, RF.HOLDER_USER, RF.HOLDER_GROUP,
+         RF.UNIT_NAME, RF.NEXT_ROLE_ID, RF.TITLE_LEVEL, RF.IS_CHAIN_END, RF.SIGNING_MODE],
+        `${RF.IS_ACTIVE} in ("${CHECKBOX.ACTIVE}")`,
+      ),
+      // 取消「啟用中」的角色＝故意停用：掛在上面的人不列 B 區、指到它的起點不列 G 區
+      fetchRecordsAll(
+        APP_ID.ROLE_DEFINITION,
+        [RF.ROLE_ID, RF.HOLDER_USER, RF.HOLDER_GROUP],
+        `${RF.IS_ACTIVE} not in ("${CHECKBOX.ACTIVE}")`,
+      ),
+    ]);
 
     const holderCodes = new Set();
     const groupNameByCode = new Map();   // 群組代碼 → 顯示名稱（供停用帳號提醒使用）
@@ -493,18 +510,34 @@
       });
     }
 
+    // 停用角色：role_id 與簽核者（holder_user ∪ 群組成員）
+    const inactiveRoleIds = new Set();
+    const disabledHolderCodes = new Set();
+    const inactiveGroupCodes = new Set();
+    for (const rec of inactiveRecords) {
+      const roleId = rec[RF.ROLE_ID]?.value || '';
+      if (roleId) inactiveRoleIds.add(roleId);
+      (rec[RF.HOLDER_USER]?.value || []).forEach((u) => disabledHolderCodes.add(u.code));
+      (rec[RF.HOLDER_GROUP]?.value || []).forEach((g) => inactiveGroupCodes.add(g.code));
+    }
+
     // 展開所有簽核群組的成員（並行，群組數量級：數十）；保留逐群組名單供停用檢查
-    const groupMembers = new Map();      // 群組代碼 → 成員帳號[]
-    for (const part of chunk([...groupNameByCode.keys()], CONFIG.ORG_PARALLEL)) {
+    // 啟用與停用角色共用的群組只查一次
+    const groupMembers = new Map();      // 群組代碼 → 成員帳號[]（只放啟用角色的群組）
+    const allGroupCodes = new Set([...groupNameByCode.keys(), ...inactiveGroupCodes]);
+    for (const part of chunk([...allGroupCodes], CONFIG.ORG_PARALLEL)) {
       await Promise.all(part.map(async (code) => {
         const members = await fetchUserApiAll('/v1/group/users', { code }, (r) => r.users);
         const codes = members.map((u) => u?.code).filter(Boolean);
-        groupMembers.set(code, codes);
-        codes.forEach((c) => holderCodes.add(c));
+        if (groupNameByCode.has(code)) {
+          groupMembers.set(code, codes);
+          codes.forEach((c) => holderCodes.add(c));
+        }
+        if (inactiveGroupCodes.has(code)) codes.forEach((c) => disabledHolderCodes.add(c));
       }));
     }
 
-    return { holderCodes, roles, groupMembers, groupNameByCode };
+    return { holderCodes, roles, groupMembers, groupNameByCode, inactiveRoleIds, disabledHolderCodes };
   };
 
   /** 686 啟用中的起點記錄
@@ -518,13 +551,25 @@
    *   assignedCodes       ：記錄裡真的填了角色的帳號（A 區判斷誰還沒設）
    *   recordIdsByCode     ：帳號 → 686 記錄編號（C 區停用清理用）
    *   blankRecordIdsByCode：帳號 → 沒填角色的記錄編號（A 區補填原記錄用）
+   *   disabledOnlyCodes   ：只有「未啟用」起點記錄的帳號（A 區排除用）
    *   entries             ：一人一列的起點明細，含 entry_role_id（G 區檢查鏈是否完整用）
    */
   const fetchEntryRecords = async () => {
-    const records = await fetchRecordsAll(
-      APP_ID.EMPLOYEE_ENTRY,
-      ['$id', EF.EMPLOYEE, EF.ENTRY_ROLE_ID],
-      `${EF.IS_ACTIVE} in ("${CHECKBOX.ACTIVE}")`,
+    const [records, inactiveRecords] = await Promise.all([
+      fetchRecordsAll(
+        APP_ID.EMPLOYEE_ENTRY,
+        ['$id', EF.EMPLOYEE, EF.ENTRY_ROLE_ID],
+        `${EF.IS_ACTIVE} in ("${CHECKBOX.ACTIVE}")`,
+      ),
+      // 取消「啟用中」的起點記錄＝故意停用，這些人不列 A 區
+      fetchRecordsAll(
+        APP_ID.EMPLOYEE_ENTRY,
+        [EF.EMPLOYEE],
+        `${EF.IS_ACTIVE} not in ("${CHECKBOX.ACTIVE}")`,
+      ),
+    ]);
+    const disabledCodes = new Set(
+      inactiveRecords.flatMap((rec) => (rec[EF.EMPLOYEE]?.value || []).map((u) => u.code)),
     );
     const codes = new Set();
     const assignedCodes = new Set();
@@ -547,7 +592,9 @@
         entries.push({ recordId: rec.$id.value, code: u.code, roleId });
       }
     }
-    return { codes, assignedCodes, recordIdsByCode, blankRecordIdsByCode, entries };
+    // 只有停用記錄的人才排除；另有啟用中但沒填角色的記錄，代表還要用，A 區照列
+    const disabledOnlyCodes = new Set([...disabledCodes].filter((c) => !codes.has(c)));
+    return { codes, assignedCodes, recordIdsByCode, blankRecordIdsByCode, entries, disabledOnlyCodes };
   };
 
   /** 主掃描：組出報告資料模型 */
@@ -655,6 +702,7 @@
       activeCodes: new Set(actives.map((u) => u.code)),
       nameByCode,
       roles:       roleCoverage.roles,
+      inactiveRoleIds: roleCoverage.inactiveRoleIds,
     });
 
     // 帳號 → 686 起點角色（同一人多筆時取第一筆有填的）
@@ -679,15 +727,19 @@
       totalInactive: inactives.length,
       // 「沒有記錄」與「有記錄但沒填角色」都算沒有起點，兩者都送不出單；
       // entryRecordIds 非空代表補填原記錄就好，不必再建一筆
+      // 686 只有未啟用記錄的人是故意停用的，不列
       noEntry: normalActives
-        .filter((u) => !entryData.assignedCodes.has(u.code))
+        .filter((u) => !entryData.assignedCodes.has(u.code)
+          && !entryData.disabledOnlyCodes.has(u.code))
         .map((u) => ({
           ...decorate(u),
           entryRecordIds: entryData.blankRecordIdsByCode.get(u.code) || [],
         })),
       // entryRoleId：B 區配不到單位＋職稱時，退而用他在 686 的起點角色當預設
+      // 只掛在未啟用角色上的人是故意停用的，不列
       noHolder: normalActives
-        .filter((u) => !roleCoverage.holderCodes.has(u.code))
+        .filter((u) => !roleCoverage.holderCodes.has(u.code)
+          && !roleCoverage.disabledHolderCodes.has(u.code))
         .map((u) => ({ ...decorate(u), entryRoleId: entryRoleIdByCode.get(u.code) || '' })),
       staleEntries,
       staleHolders,
