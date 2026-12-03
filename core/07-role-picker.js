@@ -14,10 +14,13 @@
  *
  * 【依賴】
  *   - 無（純 DOM）。掛在 core 是因為多個 App 共用。
+ *   - 外觀在 core/10-ui-theme.js（.ar-picker*）；這裡只設寬度、高度這類跟呼叫端參數有關的值
  *
  * 【變更履歷】
  *   2026-09-01  Jimmy/Claude  由 03-next-role-dropdown.js 的 buildDropdownUI 抽出，
  *                              補上 ↑↓／Enter／Esc 鍵盤操作
+ *   2026-12-03  Jimmy/Claude  UI 改版：外觀改用 core/10 的 class（字放大到 16px、輸入框 44px 高）；
+ *                              新增 fluid（撐滿外框寬度）、panelMaxHeight（清單最多多高）兩個參數
  */
 (() => {
   'use strict';
@@ -27,6 +30,8 @@
     emptyText:      '找不到符合的項目',
     ungroupedLabel: '（未分類）',
     minWidth:       280,
+    panelMaxHeight: 240,   // 清單最多多高（px），超過就捲動
+    fluid:          false, // true＝輸入框和清單撐滿外框寬度（放在視窗裡用）
     blurDelayMs:    200,   // 讓 mousedown 選取先於 blur 收起
   });
 
@@ -45,6 +50,8 @@
    * @param {string} [opts.emptyText]
    * @param {string} [opts.ungroupedLabel]  group 空白時顯示的標題
    * @param {number} [opts.minWidth]
+   * @param {number} [opts.panelMaxHeight] 清單最多多高（px）
+   * @param {boolean} [opts.fluid]         撐滿外框寬度
    * @param {string} [opts.inputId]         需要時給 input 一個固定 id
    * @returns {{
    *   el: HTMLElement,                     // 外層容器，呼叫端自行 mount
@@ -67,18 +74,17 @@
 
     // --- DOM ---
     const container = document.createElement('div');
-    container.style.cssText = 'padding: 8px 0;';
+    container.className = cfg.fluid ? 'ar-picker ar-picker--fluid' : 'ar-picker';
 
     if (cfg.labelText) {
       const label = document.createElement('label');
+      label.className = 'ar-picker__label';
       label.textContent = cfg.labelText;
-      label.style.cssText =
-        'font-weight: bold; font-size: 14px; display: block; margin-bottom: 6px;';
       container.appendChild(label);
     }
 
     const wrapper = document.createElement('div');
-    wrapper.style.cssText = 'position: relative; display: inline-block;';
+    wrapper.className = 'ar-picker__wrap';
 
     const input = document.createElement('input');
     input.type = 'text';
@@ -86,16 +92,14 @@
     input.placeholder = cfg.placeholder;
     input.autocomplete = 'off';
     input.value = selectedName;
-    input.style.cssText =
-      `font-size: 14px; padding: 6px 12px; min-width: ${cfg.minWidth}px; ` +
-      'border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;';
+    input.className = 'ar-picker__input';
+    input.style.minWidth = `${cfg.minWidth}px`;
 
     const panel = document.createElement('div');
-    panel.style.cssText =
-      `position: absolute; top: calc(100% + 2px); left: 0; min-width: ${cfg.minWidth}px; ` +
-      'max-height: 240px; overflow-y: auto; background: #fff; ' +
-      'border: 1px solid #ccc; border-radius: 4px; ' +
-      'box-shadow: 0 4px 12px rgba(0,0,0,.12); z-index: 9999; display: none;';
+    panel.className = 'ar-picker__panel';
+    panel.style.minWidth = `${cfg.minWidth}px`;
+    panel.style.maxHeight = `${cfg.panelMaxHeight}px`;
+    panel.style.display = 'none';
 
     // --- 繪製 ---
 
@@ -105,9 +109,8 @@
       rows.forEach((row) => {
         const i = Number(row.dataset.optIndex);
         const isActive = i === activeIndex;
-        const isSelected = filteredItems[i]?.name === selectedName;
-        row.style.background = isActive ? '#f0f4ff' : (isSelected ? '#e0e7ff' : '');
-        row.style.fontWeight = isSelected ? '600' : '';
+        row.classList.toggle('is-active', isActive);
+        row.classList.toggle('is-selected', filteredItems[i]?.name === selectedName);
         if (isActive) row.scrollIntoView?.({ block: 'nearest' });
       });
     };
@@ -123,8 +126,8 @@
 
       if (filteredItems.length === 0) {
         const empty = document.createElement('div');
+        empty.className = 'ar-picker__empty';
         empty.textContent = cfg.emptyText;
-        empty.style.cssText = 'padding: 10px 12px; color: #999; font-size: 14px;';
         panel.appendChild(empty);
         return;
       }
@@ -136,17 +139,15 @@
           currentGroup = group;
           const header = document.createElement('div');
           header.textContent = group;
+          header.className = 'ar-picker__group';
           header.dataset.groupHeader = '1';
-          header.style.cssText =
-            'padding: 6px 12px; font-size: 12px; font-weight: 700; color: #555; ' +
-            'background: #f5f5f5; position: sticky; top: 0; z-index: 1;';
           panel.appendChild(header);
         }
 
         const row = document.createElement('div');
         row.textContent = opt.name;
+        row.className = 'ar-picker__opt';
         row.dataset.optIndex = String(i);
-        row.style.cssText = 'padding: 8px 12px 8px 20px; font-size: 14px; cursor: pointer;';
 
         row.addEventListener('mouseenter', () => { activeIndex = i; paintActive(); });
         // mousedown 先於 blur，preventDefault 確保選取在收起之前完成

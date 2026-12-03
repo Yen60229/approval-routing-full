@@ -133,6 +133,8 @@
  *                             A：686 只有未啟用起點記錄的人不列（另有啟用中空白記錄的照列）；
  *                             B：掛在 685 未啟用角色上（holder_user 或群組成員）的人不列；
  *                             G：起點指到 685 未啟用角色的不列，685 完全沒有的角色照列
+ *   2026-12-03  Jimmy/Claude  UI 改版：顏色改用 core/10-ui-theme.js 的色票（CSS 變數），12～13px 小字放大一階；
+ *                             按鈕、關閉鈕、分頁、視窗外框改用共用樣式
  */
 (() => {
   'use strict';
@@ -1107,14 +1109,14 @@
     input.placeholder = `輸入關鍵字搜尋角色…（共 ${options.length} 個）`;
     input.style.cssText =
       `font-size:14px; padding:8px 10px; min-width:${minWidth}; box-sizing:border-box; ` +
-      'border:1px solid #ccc; border-radius:6px;';
+      'border:1px solid var(--ar-line-strong); border-radius:6px;';
 
     const panel = document.createElement('div');
     panel.style.cssText =
       `position:absolute; ${alignRight ? 'right' : 'left'}:0; min-width:340px; max-height:300px; ` +
       `${openUp ? 'bottom' : 'top'}:calc(100% + 4px); ` +
-      'overflow-y:auto; background:#fff; border:1px solid #ccc; border-radius:6px; ' +
-      'box-shadow:0 4px 16px rgba(0,0,0,.18); z-index:10; display:none;';
+      'overflow-y:auto; background:#fff; border:1px solid var(--ar-line-strong); border-radius:6px; ' +
+      'box-shadow:var(--ar-shadow-pop); z-index:10; display:none;';
 
     let selected = null;   // { value, label }；未選為 null
     let matches = [];      // 目前清單中依序排列的可選項
@@ -1125,7 +1127,7 @@
       const i = kw ? label.toLowerCase().indexOf(kw.toLowerCase()) : -1;
       if (i < 0) return esc(label);
       return esc(label.slice(0, i)) +
-        `<strong style="color:#1a6ea8;">${esc(label.slice(i, i + kw.length))}</strong>` +
+        `<strong style="color:var(--ar-info-text);">${esc(label.slice(i, i + kw.length))}</strong>` +
         esc(label.slice(i + kw.length));
     };
 
@@ -1133,7 +1135,7 @@
     const paint = (keyboard = false) => {
       for (const el of panel.querySelectorAll('[data-idx]')) {
         const on = Number(el.dataset.idx) === active;
-        el.style.background = on ? '#e0e7ff' : '';
+        el.style.background = on ? 'var(--ar-primary-soft)' : '';
         el.style.fontWeight = on ? '600' : '400';
         if (on && keyboard) el.scrollIntoView({ block: 'nearest' });
       }
@@ -1152,7 +1154,7 @@
       if (!matches.length) {
         const empty = document.createElement('div');
         empty.textContent = '找不到符合的角色';
-        empty.style.cssText = 'padding:12px; color:#999; font-size:14px;';
+        empty.style.cssText = 'padding:12px; color:var(--ar-text-3); font-size:14px;';
         panel.appendChild(empty);
         return;
       }
@@ -1164,8 +1166,8 @@
           const header = document.createElement('div');
           header.textContent = unit;
           header.style.cssText =
-            'padding:6px 12px; font-size:12px; font-weight:700; color:#555; ' +
-            'background:#f5f5f5; position:sticky; top:0; z-index:1;';
+            'padding:6px 12px; font-size:13px; font-weight:700; color:var(--ar-text-2); ' +
+            'background:var(--ar-bg-soft); position:sticky; top:0; z-index:1;';
           panel.appendChild(header);
         }
         const item = document.createElement('div');
@@ -1274,13 +1276,13 @@
     input.autocomplete = 'off';
     input.placeholder = '輸入關鍵字…';
     input.style.cssText =
-      `font-size:13px; padding:5px 8px; min-width:${minWidth}; max-width:220px; box-sizing:border-box; ` +
-      'border:1px solid #ccc; border-radius:4px;';
+      `font-size:14px; padding:5px 8px; min-width:${minWidth}; max-width:220px; box-sizing:border-box; ` +
+      'border:1px solid var(--ar-line-strong); border-radius:4px;';
 
     const panel = document.createElement('div');
     panel.style.cssText =
       'position:absolute; top:calc(100% + 3px); left:0; min-width:200px; max-height:220px; ' +
-      'overflow-y:auto; background:#fff; border:1px solid #ccc; border-radius:6px; ' +
+      'overflow-y:auto; background:#fff; border:1px solid var(--ar-line-strong); border-radius:6px; ' +
       'box-shadow:0 4px 14px rgba(0,0,0,.16); z-index:20; display:none;';
 
     let selected = '';
@@ -1291,14 +1293,14 @@
       const i = kw ? label.toLowerCase().indexOf(kw.toLowerCase()) : -1;
       if (i < 0) return esc(label);
       return esc(label.slice(0, i)) +
-        `<strong style="color:#1a6ea8;">${esc(label.slice(i, i + kw.length))}</strong>` +
+        `<strong style="color:var(--ar-info-text);">${esc(label.slice(i, i + kw.length))}</strong>` +
         esc(label.slice(i + kw.length));
     };
 
     const paint = (keyboard = false) => {
       for (const el of panel.querySelectorAll('[data-idx]')) {
         const on = Number(el.dataset.idx) === active;
-        el.style.background = on ? '#e0e7ff' : '';
+        el.style.background = on ? 'var(--ar-primary-soft)' : '';
         el.style.fontWeight = on ? '600' : '400';
         if (on && keyboard) el.scrollIntoView({ block: 'nearest' });
       }
@@ -1314,7 +1316,7 @@
       if (!matches.length) {
         const empty = document.createElement('div');
         empty.textContent = '找不到符合的選項';
-        empty.style.cssText = 'padding:10px 12px; color:#999; font-size:13px;';
+        empty.style.cssText = 'padding:10px 12px; color:var(--ar-text-3); font-size:14px;';
         panel.appendChild(empty);
         return;
       }
@@ -1323,7 +1325,7 @@
         const item = document.createElement('div');
         item.dataset.idx = String(idx);
         item.innerHTML = highlight(label, kw);
-        item.style.cssText = 'padding:7px 12px; font-size:13px; cursor:pointer;';
+        item.style.cssText = 'padding:7px 12px; font-size:14px; cursor:pointer;';
         item.addEventListener('mousedown', (e) => { e.preventDefault(); choose(idx); });
         item.addEventListener('mouseenter', () => { active = idx; paint(); });
         panel.appendChild(item);
@@ -1406,21 +1408,21 @@
         </select>
       </label>
       <input data-role="search" type="text" placeholder="搜尋${esc(nameLabel)}、${esc(codeLabel)}或${esc(titleLabel)}…"
-             style="font-size:14px; padding:6px 10px; border:1px solid #ccc; border-radius:4px; min-width:200px;">
+             style="font-size:14px; padding:6px 10px; border:1px solid var(--ar-line-strong); border-radius:4px; min-width:200px;">
       ${selectable
         ? '<label style="font-size:14px;"><input type="checkbox" data-role="check-all"> 全選（目前篩選結果）</label>'
         : ''}
-      <span data-role="count" style="font-size:13px; color:#666;"></span>
+      <span data-role="count" style="font-size:14px; color:var(--ar-text-2);"></span>
     `;
 
     // ── 表格 ──
     const listWrap = document.createElement('div');
-    listWrap.style.cssText = 'flex:1; overflow-y:auto; border:1px solid #e0e0e0; border-radius:6px;';
+    listWrap.style.cssText = 'flex:1; overflow-y:auto; border:1px solid var(--ar-line); border-radius:6px;';
     const table = document.createElement('table');
     table.style.cssText = 'width:100%; border-collapse:collapse; font-size:14px;';
     table.innerHTML = `
       <thead>
-        <tr style="background:#f5f5f5; position:sticky; top:0;">
+        <tr style="background:var(--ar-bg-soft); position:sticky; top:0;">
           ${selectable ? '<th style="padding:8px; width:36px;"></th>' : ''}
           <th style="padding:8px; text-align:left;">${esc(nameLabel)}</th>
           <th style="padding:8px; text-align:left;">${esc(codeLabel)}</th>
@@ -1445,20 +1447,20 @@
           (u.jobTitle || '').toLowerCase().includes(kw)));
 
       tbody.innerHTML = visible.map((u) => `
-        <tr style="border-top:1px solid #eee;">
+        <tr style="border-top:1px solid var(--ar-line);">
           ${selectable ? `<td style="padding:6px 8px; text-align:center;">
             <input type="checkbox" data-code="${esc(u.code)}" ${checked.has(u.code) ? 'checked' : ''}>
           </td>` : ''}
           <td style="padding:6px 8px;">${esc(u.name)}${u.note
-            ? `<br><span style="display:inline-block; margin-top:3px; padding:1px 7px; border-radius:4px; background:#dcfce7; color:#166534; font-size:12px; font-weight:700;">${esc(u.note)}</span>`
+            ? `<br><span style="display:inline-block; margin-top:3px; padding:1px 7px; border-radius:4px; background:var(--ar-success-bg); color:var(--ar-success-text); font-size:13px; font-weight:700;">${esc(u.note)}</span>`
             : ''}</td>
-          <td style="padding:6px 8px; color:#666;">${esc(u.code)}</td>
+          <td style="padding:6px 8px; color:var(--ar-text-2);">${esc(u.code)}</td>
           <td style="padding:6px 8px;">${u.jobTitle
-            ? `<span style="display:inline-block; padding:1px 8px; border-radius:4px; background:#eef2ff; border:1px solid #c7d2fe; color:#3730a3; font-weight:600;">${esc(u.jobTitle)}</span>`
-            : '<span style="color:#bbb;">—</span>'}</td>
+            ? `<span style="display:inline-block; padding:1px 8px; border-radius:4px; background:var(--ar-info-bg); border:1px solid var(--ar-info-line); color:var(--ar-info-text); font-weight:600;">${esc(u.jobTitle)}</span>`
+            : '<span style="color:var(--ar-text-3);">—</span>'}</td>
           <td style="padding:6px 8px;">${esc(u.units.join('、'))}</td>
         </tr>`).join('') ||
-        `<tr><td colspan="${selectable ? 5 : 4}" style="padding:16px; color:#999; text-align:center;">沒有符合的人員</td></tr>`;
+        `<tr><td colspan="${selectable ? 5 : 4}" style="padding:16px; color:var(--ar-text-3); text-align:center;">沒有符合的人員</td></tr>`;
       updateCount();
     };
 
@@ -1492,15 +1494,14 @@
     const actionBtn = selectable ? document.createElement('button') : null;
     if (actionBtn) {
       actionBtn.textContent = actionLabel;
-      actionBtn.style.cssText =
-        'font-size:15px; padding:10px 24px; background:#3498db; color:#fff; border:none; border-radius:6px; cursor:pointer;';
+      actionBtn.className = 'ar-btn ar-btn--primary';
       actionBtn.addEventListener('click', () => onAction([...checked]));
     }
 
     const exportBtn = document.createElement('button');
     exportBtn.textContent = '匯出 CSV';
-    exportBtn.style.cssText =
-      'font-size:14px; padding:10px 18px; background:#fff; color:#333; border:1px solid #ccc; border-radius:6px; cursor:pointer; margin-left:auto;';
+    exportBtn.className = 'ar-btn ar-btn--secondary';
+    exportBtn.style.cssText = 'margin-left:auto;';
     exportBtn.addEventListener('click', () => onExport(visible));
 
     if (actionBtn) footer.append(actionBtn);
@@ -1542,22 +1543,20 @@
         </select>
       </label>
       <input data-role="search" type="text" placeholder="搜尋姓名、帳號、職稱或角色…"
-             style="font-size:14px; padding:6px 10px; border:1px solid #ccc; border-radius:4px; min-width:200px;">
+             style="font-size:14px; padding:6px 10px; border:1px solid var(--ar-line-strong); border-radius:4px; min-width:200px;">
       <label style="font-size:14px;"><input type="checkbox" data-role="only-unset"> 只看尚未指定</label>
       <label style="font-size:14px;"><input type="checkbox" data-role="check-all"> 全選（目前顯示且已指定）</label>
-      <span data-role="count" style="font-size:13px; color:#666; margin-left:auto;"></span>
+      <span data-role="count" style="font-size:14px; color:var(--ar-text-2); margin-left:auto;"></span>
     `;
 
     // ── 批次指定：把目前顯示、還沒指定的列一次填成同一個角色 ──
     const bulkBar = document.createElement('div');
     bulkBar.style.cssText =
-      'display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap; font-size:13px; color:#555;';
+      'display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap; font-size:14px; color:var(--ar-text-2);';
     const bulkBtn = document.createElement('button');
     bulkBtn.type = 'button';
     bulkBtn.textContent = '填入目前顯示、尚未指定的列';
-    bulkBtn.style.cssText =
-      'font-size:13px; padding:7px 14px; border:1px solid #93c5fd; background:#fff; color:#1e40af; ' +
-      'border-radius:6px; cursor:pointer;';
+    bulkBtn.className = 'ar-btn ar-btn--secondary ar-btn--sm';
     const bulkCombo = buildRoleCombo(roleOptions, () => {
       bulkBtn.disabled = !bulkCombo.getValue();
       bulkBtn.style.opacity = bulkBtn.disabled ? '0.5' : '1';
@@ -1569,12 +1568,12 @@
 
     // ── 表格 ──
     const listWrap = document.createElement('div');
-    listWrap.style.cssText = 'flex:1; overflow-y:auto; border:1px solid #e0e0e0; border-radius:6px;';
+    listWrap.style.cssText = 'flex:1; overflow-y:auto; border:1px solid var(--ar-line); border-radius:6px;';
     const table = document.createElement('table');
     table.style.cssText = 'width:100%; border-collapse:collapse; font-size:14px;';
     table.innerHTML = `
       <thead>
-        <tr style="background:#f5f5f5; position:sticky; top:0; z-index:2;">
+        <tr style="background:var(--ar-bg-soft); position:sticky; top:0; z-index:2;">
           <th style="padding:8px; width:36px;"></th>
           <th style="padding:8px; text-align:left;">姓名</th>
           <th style="padding:8px; text-align:left;">帳號</th>
@@ -1591,12 +1590,11 @@
     const footer = document.createElement('div');
     footer.style.cssText = 'display:flex; gap:12px; align-items:center; margin-top:12px; flex-wrap:wrap;';
     const actionBtn = document.createElement('button');
-    actionBtn.style.cssText =
-      'font-size:15px; padding:10px 24px; background:#3498db; color:#fff; border:none; border-radius:6px; cursor:pointer;';
+    actionBtn.className = 'ar-btn ar-btn--primary';
     const exportBtn = document.createElement('button');
     exportBtn.textContent = '匯出 CSV';
-    exportBtn.style.cssText =
-      'font-size:14px; padding:10px 18px; background:#fff; color:#333; border:1px solid #ccc; border-radius:6px; cursor:pointer; margin-left:auto;';
+    exportBtn.className = 'ar-btn ar-btn--secondary';
+    exportBtn.style.cssText = 'margin-left:auto;';
 
     const state = new Map();     // 帳號 → { u, tr, cb, combo, note, source }
     // 範本的下一關有沒有設好只跟角色有關，roles 在這個分頁存活期間不會變，算一次就好
@@ -1624,7 +1622,7 @@
 
         s.cb.disabled = !hasRole;
         if (s.cb.disabled && s.cb.checked) s.cb.checked = false;
-        s.tr.style.background = hasRole ? '' : '#fdecea';
+        s.tr.style.background = hasRole ? '' : 'var(--ar-danger-bg)';
 
         // 帶入來源講清楚，HR 才知道哪些是程式猜的、哪些要多看一眼
         const noNext = hasRole && !roleHasNext(roleName);
@@ -1642,7 +1640,7 @@
             s.note.textContent = '';
         }
         if (noNext) s.note.textContent += '（這一關還沒設下一關）';
-        s.note.style.color = (!hasRole || noNext) ? '#c0392b' : '#888';
+        s.note.style.color = (!hasRole || noNext) ? 'var(--ar-danger-text)' : 'var(--ar-text-3)';
 
         const haystack = [s.u.name, s.u.code, s.u.jobTitle || '', roleName].join(' ').toLowerCase();
         const show = (!unit || s.u.units.includes(unit)) &&
@@ -1662,14 +1660,14 @@
     const appendRow = (u) => {
       const match = matchHolderRole(u, roles);
       const tr = document.createElement('tr');
-      tr.style.borderTop = '1px solid #eee';
+      tr.style.borderTop = '1px solid var(--ar-line)';
       tr.innerHTML = `
         <td style="padding:6px 8px; text-align:center;"></td>
         <td style="padding:6px 8px;">${esc(u.name)}</td>
-        <td style="padding:6px 8px; color:#666;">${esc(u.code)}</td>
+        <td style="padding:6px 8px; color:var(--ar-text-2);">${esc(u.code)}</td>
         <td style="padding:6px 8px;">${u.jobTitle
-          ? `<span style="display:inline-block; padding:1px 8px; border-radius:4px; background:#eef2ff; border:1px solid #c7d2fe; color:#3730a3; font-weight:600;">${esc(u.jobTitle)}</span>`
-          : '<span style="color:#bbb;">—</span>'}</td>
+          ? `<span style="display:inline-block; padding:1px 8px; border-radius:4px; background:var(--ar-info-bg); border:1px solid var(--ar-info-line); color:var(--ar-info-text); font-weight:600;">${esc(u.jobTitle)}</span>`
+          : '<span style="color:var(--ar-text-3);">—</span>'}</td>
         <td style="padding:6px 8px;">${esc(u.units.join('、'))}</td>
         <td style="padding:6px 8px;"></td>`;
 
@@ -1684,7 +1682,7 @@
         { openUp: false, minWidth: '260px', alignRight: true });
       if (match) s.combo.setValue(match.roleName);
       s.note = document.createElement('div');
-      s.note.style.cssText = 'margin-top:3px; font-size:12px;';
+      s.note.style.cssText = 'margin-top:3px; font-size:13px;';
       tr.cells[5].append(s.combo.el, s.note);
 
       tbody.appendChild(tr);
@@ -1694,7 +1692,7 @@
     users.forEach(appendRow);
     if (!users.length) {
       tbody.innerHTML =
-        '<tr><td colspan="6" style="padding:16px; color:#999; text-align:center;">沒有不具簽核身分的人員</td></tr>';
+        '<tr><td colspan="6" style="padding:16px; color:var(--ar-text-3); text-align:center;">沒有不具簽核身分的人員</td></tr>';
     }
 
     toolbar.querySelector('[data-role="unit"]').addEventListener('change', refresh);
@@ -1878,20 +1876,20 @@
     toolbar.style.cssText = 'display:flex; gap:12px; align-items:center; margin-bottom:10px; flex-wrap:wrap;';
     toolbar.innerHTML = `
       <input data-role="search" type="text" placeholder="搜尋單位、職稱、姓名或帳號…"
-             style="font-size:14px; padding:6px 10px; border:1px solid #ccc; border-radius:4px; min-width:240px;">
+             style="font-size:14px; padding:6px 10px; border:1px solid var(--ar-line-strong); border-radius:4px; min-width:240px;">
       <label style="font-size:14px;"><input type="checkbox" data-role="only-unset"> 只看尚未指定</label>
       <label style="font-size:14px;"><input type="checkbox" data-role="check-all"> 全選（目前顯示且已指定）</label>
-      <span data-role="count" style="font-size:13px; color:#666; margin-left:auto;"></span>
+      <span data-role="count" style="font-size:14px; color:var(--ar-text-2); margin-left:auto;"></span>
     `;
 
     // ── 表格 ──
     const listWrap = document.createElement('div');
-    listWrap.style.cssText = 'flex:1; overflow-y:auto; border:1px solid #e0e0e0; border-radius:6px;';
+    listWrap.style.cssText = 'flex:1; overflow-y:auto; border:1px solid var(--ar-line); border-radius:6px;';
     const table = document.createElement('table');
     table.style.cssText = 'width:100%; border-collapse:collapse; font-size:14px;';
     table.innerHTML = `
       <thead>
-        <tr style="background:#f5f5f5; position:sticky; top:0; z-index:2;">
+        <tr style="background:var(--ar-bg-soft); position:sticky; top:0; z-index:2;">
           <th style="padding:8px; width:36px;"></th>
           <th style="padding:8px; text-align:left;">單位</th>
           <th style="padding:8px; text-align:left;">職稱</th>
@@ -1908,12 +1906,11 @@
     const footer = document.createElement('div');
     footer.style.cssText = 'display:flex; gap:12px; align-items:center; margin-top:12px; flex-wrap:wrap;';
     const actionBtn = document.createElement('button');
-    actionBtn.style.cssText =
-      'font-size:15px; padding:10px 24px; background:#3498db; color:#fff; border:none; border-radius:6px; cursor:pointer;';
+    actionBtn.className = 'ar-btn ar-btn--primary';
     const exportBtn = document.createElement('button');
     exportBtn.textContent = '匯出 CSV';
-    exportBtn.style.cssText =
-      'font-size:14px; padding:10px 18px; background:#fff; color:#333; border:1px solid #ccc; border-radius:6px; cursor:pointer; margin-left:auto;';
+    exportBtn.className = 'ar-btn ar-btn--secondary';
+    exportBtn.style.cssText = 'margin-left:auto;';
 
     // row.id → { row, tr, combo, cb, warn, ...; split 系列（見 splitGroupRow）：
     //   split=true 代表這一列已經拆成子列，本身隱藏、不參與計數／送出，
@@ -1961,7 +1958,7 @@
             : (newRoleName
               ? `角色名稱：${newRoleName}　簽核者：這組 ${s.row.members.length} 人各建一筆`
               : '請選擇單位與職稱');
-          s.createNote.style.color = duplicate ? '#c0392b' : '#555';
+          s.createNote.style.color = duplicate ? 'var(--ar-danger-text)' : 'var(--ar-text-2)';
         }
 
         // 起點角色選定後，順帶看 685 那一關有沒有下一關；沒有就在同一列補設，
@@ -2006,7 +2003,7 @@
           default:
             s.nextNote.textContent = '這一關在角色定義表還沒設下一關，請一併指定，才能跟起點一起寫入';
         }
-        s.nextNote.style.color = cycle.cycle ? '#c0392b' : '#92400e';
+        s.nextNote.style.color = cycle.cycle ? 'var(--ar-danger-text)' : 'var(--ar-warning-text)';
 
         // 起點沒指定、單位職稱沒填齊、下一關還沒補齊，都不讓勾——
         // 不可能送出只設好一半的資料
@@ -2015,11 +2012,11 @@
 
         // 會一併寫進 685 的列全程標色，HR 一眼看得出這次動作不只動 686
         switch (true) {
-          case !hasRole:    s.tr.style.background = '#fdecea'; break;   // 尚未指定起點
-          case cycle.cycle: s.tr.style.background = '#fdecea'; break;   // 下一關繞回自己
-          case duplicate:   s.tr.style.background = '#fdecea'; break;   // 這個角色已經存在
-          case creating:    s.tr.style.background = '#eef6ff'; break;   // 會新建 685 角色
-          case needNext:    s.tr.style.background = '#fffbeb'; break;   // 這一關的下一關要一起補
+          case !hasRole:    s.tr.style.background = 'var(--ar-danger-bg)'; break;   // 尚未指定起點
+          case cycle.cycle: s.tr.style.background = 'var(--ar-danger-bg)'; break;   // 下一關繞回自己
+          case duplicate:   s.tr.style.background = 'var(--ar-danger-bg)'; break;   // 這個角色已經存在
+          case creating:    s.tr.style.background = 'var(--ar-info-bg)'; break;   // 會新建 685 角色
+          case needNext:    s.tr.style.background = 'var(--ar-warning-bg)'; break;   // 這一關的下一關要一起補
           default:          s.tr.style.background = '';
         }
 
@@ -2055,14 +2052,14 @@
     const appendDivider = (text) => {
       const tr = document.createElement('tr');
       tr.innerHTML =
-        `<td colspan="6" style="padding:8px 10px; background:#f7f9fc; border-top:1px solid #e5e7eb; font-size:13px; font-weight:700; color:#555;">${esc(text)}</td>`;
+        `<td colspan="6" style="padding:8px 10px; background:var(--ar-bg-soft); border-top:1px solid var(--ar-line); font-size:14px; font-weight:700; color:var(--ar-text-2);">${esc(text)}</td>`;
       tbody.appendChild(tr);
       return tr;
     };
 
     const appendRow = (row, { insertAfter = null } = {}) => {
       const tr = document.createElement('tr');
-      tr.style.borderTop = '1px solid #eee';
+      tr.style.borderTop = '1px solid var(--ar-line)';
 
       const tdCheck = document.createElement('td');
       tdCheck.style.cssText = 'padding:6px 8px; text-align:center;';
@@ -2078,8 +2075,8 @@
       const tdTitle = document.createElement('td');
       tdTitle.style.cssText = 'padding:6px 8px;';
       tdTitle.innerHTML = row.title
-        ? `<span style="display:inline-block; padding:1px 8px; border-radius:4px; background:#eef2ff; border:1px solid #c7d2fe; color:#3730a3; font-weight:600;">${esc(row.title)}</span>`
-        : '<span style="color:#bbb;">—</span>';
+        ? `<span style="display:inline-block; padding:1px 8px; border-radius:4px; background:var(--ar-info-bg); border:1px solid var(--ar-info-line); color:var(--ar-info-text); font-weight:600;">${esc(row.title)}</span>`
+        : '<span style="color:var(--ar-text-3);">—</span>';
 
       const tdCount = document.createElement('td');
       tdCount.style.cssText = 'padding:6px 8px; text-align:left;';
@@ -2096,15 +2093,13 @@
         const namesBox = document.createElement('div');
         namesBox.style.cssText = 'margin-top:4px; display:none;';
         namesBox.innerHTML = row.members.map((m) =>
-          `<div style="font-size:12px; color:#555; white-space:nowrap;">` +
-          `${esc(m.name)}<span style="color:#aaa;">（${esc(m.code)}）</span></div>`).join('');
+          `<div style="font-size:13px; color:var(--ar-text-2); white-space:nowrap;">` +
+          `${esc(m.name)}<span style="color:var(--ar-text-3);">（${esc(m.code)}）</span></div>`).join('');
 
         const toggleBtn = document.createElement('button');
         toggleBtn.type = 'button';
         toggleBtn.textContent = '名單 ▸';
-        toggleBtn.style.cssText =
-          'font-size:11px; padding:0; border:none; background:none; color:#2980b9; ' +
-          'cursor:pointer; text-decoration:underline;';
+        toggleBtn.className = 'ar-linkbtn';
         toggleBtn.addEventListener('click', () => {
           const opening = namesBox.style.display === 'none';
           namesBox.style.display = opening ? 'block' : 'none';
@@ -2118,16 +2113,15 @@
           splitBtn.type = 'button';
           splitBtn.textContent = '拆開設定';
           splitBtn.title = '把這組拆成一人一列，可各自挑不同的起點角色';
-          splitBtn.style.cssText =
-            'display:block; margin-top:4px; font-size:11px; padding:1px 7px; ' +
-            'border:1px solid #93c5fd; background:#fff; color:#1e40af; border-radius:4px; cursor:pointer;';
+          splitBtn.className = 'ar-btn ar-btn--secondary ar-btn--xs';
+          splitBtn.style.cssText = 'display:block; margin-top:4px;';
           splitBtn.addEventListener('click', () => splitGroupRow(row));
           tdCount.appendChild(splitBtn);
         }
       } else if (row.members[0]) {
         // 一人一列本來就只有一個人，直接顯示姓名，不必再點一次才看得到
         const nameLine = document.createElement('div');
-        nameLine.style.cssText = 'margin-top:2px; font-size:11px; color:#777; white-space:nowrap;';
+        nameLine.style.cssText = 'margin-top:2px; font-size:13px; color:var(--ar-text-3); white-space:nowrap;';
         nameLine.textContent = row.members[0].name;
         tdCount.appendChild(nameLine);
       }
@@ -2154,11 +2148,11 @@
 
         createBox = document.createElement('div');
         createBox.style.cssText =
-          'margin-top:6px; padding:6px 8px; border:1px dashed #93c5fd; border-radius:6px; ' +
-          'background:#f5faff; display:none;';
+          'margin-top:6px; padding:6px 8px; border:1px dashed var(--ar-info-line); border-radius:6px; ' +
+          'background:var(--ar-info-bg); display:none;';
 
         const line = document.createElement('div');
-        line.style.cssText = 'display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:13px;';
+        line.style.cssText = 'display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:14px;';
         unitSel = buildFlatCombo(roleForm.unitOptions, () => refresh(), { minWidth: '160px' });
         titleSel = buildFlatCombo(roleForm.titleOptions, () => refresh(), { minWidth: '110px' });
         unitSel.setValue(seedUnit);
@@ -2167,7 +2161,7 @@
                     Object.assign(document.createElement('span'), { textContent: '職稱' }), titleSel.el);
 
         createNote = document.createElement('div');
-        createNote.style.cssText = 'margin-top:4px; font-size:12px; color:#555;';
+        createNote.style.cssText = 'margin-top:4px; font-size:13px; color:var(--ar-text-2);';
 
         createBox.append(line, createNote);
         tdRole.appendChild(createBox);
@@ -2179,7 +2173,7 @@
       // 顯示與否交給 refresh() 依 isNextRoleConsistent(combo.getValue()) 決定。
       const warn = document.createElement('div');
       warn.textContent = '同名角色的下一關設定不一致，建議先用「批次設定下一關」統一';
-      warn.style.cssText = 'margin-top:4px; font-size:12px; color:#92400e; display:none;';
+      warn.style.cssText = 'margin-top:4px; font-size:13px; color:var(--ar-warning-text); display:none;';
       tdRole.appendChild(warn);
 
       // 下一關：這一關在 685 已經設好就顯示唯讀文字；沒設好就換成選擇器要求補齊。
@@ -2187,12 +2181,12 @@
       const tdNext = document.createElement('td');
       tdNext.style.cssText = 'padding:6px 8px;';
       const nextText = document.createElement('span');
-      nextText.style.cssText = 'color:#666;';
+      nextText.style.cssText = 'color:var(--ar-text-2);';
       const nextCombo = buildRoleCombo(nextOptions, () => refresh(),
         { openUp: false, minWidth: '240px', alignRight: true });
       nextCombo.el.style.display = 'none';
       const nextNote = document.createElement('div');
-      nextNote.style.cssText = 'margin-top:4px; font-size:12px; color:#92400e; display:none;';
+      nextNote.style.cssText = 'margin-top:4px; font-size:13px; color:var(--ar-warning-text); display:none;';
       tdNext.append(nextText, nextCombo.el, nextNote);
 
       tr.append(tdCheck, tdUnit, tdTitle, tdCount, tdRole, tdNext);
@@ -2226,9 +2220,9 @@
 
       const ctrlTr = document.createElement('tr');
       ctrlTr.innerHTML =
-        `<td colspan="6" style="padding:6px 10px; background:#eef6ff; border-top:1px solid #bfdbfe; font-size:12px; color:#1e40af;">` +
+        `<td colspan="6" style="padding:6px 10px; background:var(--ar-info-bg); border-top:1px solid var(--ar-info-line); font-size:13px; color:var(--ar-info-text);">` +
         `已拆分成 ${row.members.length} 筆，可各自指定` +
-        `<button data-role="merge" style="margin-left:10px; font-size:12px; padding:2px 10px; border:1px solid #93c5fd; background:#fff; color:#1e40af; border-radius:4px; cursor:pointer;">合併回整組</button>` +
+        `<button data-role="merge" class="ar-btn ar-btn--secondary ar-btn--xs" style="margin-left:10px;">合併回整組</button>` +
         `</td>`;
       parent.tr.insertAdjacentElement('afterend', ctrlTr);
       ctrlTr.querySelector('[data-role="merge"]').addEventListener('click', () => mergeGroupRow(row));
@@ -2278,7 +2272,7 @@
     }
     if (!rows.length) {
       tbody.innerHTML =
-        '<tr><td colspan="6" style="padding:16px; color:#999; text-align:center;">沒有未設定起點的人員</td></tr>';
+        '<tr><td colspan="6" style="padding:16px; color:var(--ar-text-3); text-align:center;">沒有未設定起點的人員</td></tr>';
     }
 
     toolbar.querySelector('[data-role="search"]').addEventListener('input', refresh);
@@ -2418,19 +2412,19 @@
     toolbar.style.cssText = 'display:flex; gap:12px; align-items:center; margin-bottom:10px; flex-wrap:wrap;';
     toolbar.innerHTML = `
       <input data-role="search" type="text" placeholder="搜尋角色名稱、單位、姓名或帳號…"
-             style="font-size:14px; padding:6px 10px; border:1px solid #ccc; border-radius:4px; min-width:240px;">
+             style="font-size:14px; padding:6px 10px; border:1px solid var(--ar-line-strong); border-radius:4px; min-width:240px;">
       <label style="font-size:14px;"><input type="checkbox" data-role="only-fixable"> 只看可補設的</label>
       <label style="font-size:14px;"><input type="checkbox" data-role="check-all"> 全選（目前顯示且已指定）</label>
-      <span data-role="count" style="font-size:13px; color:#666; margin-left:auto;"></span>
+      <span data-role="count" style="font-size:14px; color:var(--ar-text-2); margin-left:auto;"></span>
     `;
 
     const listWrap = document.createElement('div');
-    listWrap.style.cssText = 'flex:1; overflow-y:auto; border:1px solid #e0e0e0; border-radius:6px;';
+    listWrap.style.cssText = 'flex:1; overflow-y:auto; border:1px solid var(--ar-line); border-radius:6px;';
     const table = document.createElement('table');
     table.style.cssText = 'width:100%; border-collapse:collapse; font-size:14px;';
     table.innerHTML = `
       <thead>
-        <tr style="background:#f5f5f5; position:sticky; top:0; z-index:2;">
+        <tr style="background:var(--ar-bg-soft); position:sticky; top:0; z-index:2;">
           <th style="padding:8px; width:36px;"></th>
           <th style="padding:8px; text-align:left;">起點角色</th>
           <th style="padding:8px; text-align:left;">問題</th>
@@ -2445,12 +2439,11 @@
     const footer = document.createElement('div');
     footer.style.cssText = 'display:flex; gap:12px; align-items:center; margin-top:12px; flex-wrap:wrap;';
     const actionBtn = document.createElement('button');
-    actionBtn.style.cssText =
-      'font-size:15px; padding:10px 24px; background:#3498db; color:#fff; border:none; border-radius:6px; cursor:pointer;';
+    actionBtn.className = 'ar-btn ar-btn--primary';
     const exportBtn = document.createElement('button');
     exportBtn.textContent = '匯出 CSV';
-    exportBtn.style.cssText =
-      'font-size:14px; padding:10px 18px; background:#fff; color:#333; border:1px solid #ccc; border-radius:6px; cursor:pointer; margin-left:auto;';
+    exportBtn.className = 'ar-btn ar-btn--secondary';
+    exportBtn.style.cssText = 'margin-left:auto;';
 
     const state = new Map();   // row.key → { row, tr, cb, combo, note }
 
@@ -2475,9 +2468,9 @@
         if (s.cb.disabled && s.cb.checked) s.cb.checked = false;
 
         switch (true) {
-          case !fixable:    s.tr.style.background = '#fdecea'; break;   // 685 沒有這個角色
-          case cycle.cycle: s.tr.style.background = '#fdecea'; break;   // 下一關繞回自己
-          case !ready:      s.tr.style.background = '#fffbeb'; break;   // 待補下一關
+          case !fixable:    s.tr.style.background = 'var(--ar-danger-bg)'; break;   // 685 沒有這個角色
+          case cycle.cycle: s.tr.style.background = 'var(--ar-danger-bg)'; break;   // 下一關繞回自己
+          case !ready:      s.tr.style.background = 'var(--ar-warning-bg)'; break;   // 待補下一關
           default:          s.tr.style.background = '';
         }
 
@@ -2510,7 +2503,7 @@
       const fixable = row.problem === 'no-next';
 
       const tr = document.createElement('tr');
-      tr.style.borderTop = '1px solid #eee';
+      tr.style.borderTop = '1px solid var(--ar-line)';
 
       const tdCheck = document.createElement('td');
       tdCheck.style.cssText = 'padding:6px 8px; text-align:center;';
@@ -2524,14 +2517,14 @@
       tdRole.textContent = row.name;
       const unitLine = document.createElement('div');
       unitLine.textContent = row.unitName;
-      unitLine.style.cssText = 'margin-top:2px; font-size:12px; font-weight:400; color:#888;';
+      unitLine.style.cssText = 'margin-top:2px; font-size:13px; font-weight:400; color:var(--ar-text-3);';
       tdRole.appendChild(unitLine);
 
       const tdProblem = document.createElement('td');
       tdProblem.style.cssText = 'padding:6px 8px;';
       tdProblem.innerHTML = fixable
-        ? '<span style="display:inline-block; padding:1px 8px; border-radius:4px; background:#fef3c7; border:1px solid #fcd34d; color:#92400e; font-weight:600;">沒有設下一關</span>'
-        : '<span style="display:inline-block; padding:1px 8px; border-radius:4px; background:#fee2e2; border:1px solid #fca5a5; color:#991b1b; font-weight:600;">685 沒有這個角色</span>';
+        ? '<span style="display:inline-block; padding:1px 8px; border-radius:4px; background:var(--ar-warning-bg); border:1px solid var(--ar-warning-line); color:var(--ar-warning-text); font-weight:600;">沒有設下一關</span>'
+        : '<span style="display:inline-block; padding:1px 8px; border-radius:4px; background:var(--ar-danger-bg); border:1px solid var(--ar-danger-line); color:var(--ar-danger-text); font-weight:600;">685 沒有這個角色</span>';
 
       const tdCount = document.createElement('td');
       tdCount.style.cssText = 'padding:6px 8px; text-align:right;';
@@ -2547,12 +2540,12 @@
         : null;
       const note = fixable ? document.createElement('div') : null;
       if (combo) {
-        note.style.cssText = 'margin-top:4px; font-size:12px; color:#c0392b; display:none;';
+        note.style.cssText = 'margin-top:4px; font-size:13px; color:var(--ar-danger-text); display:none;';
         tdNext.append(combo.el, note);
       } else {
         const hint = document.createElement('span');
         hint.textContent = `請到角色定義表補建「${row.roleId}」，或到員工起點對照表把這些人改指到現有的關卡`;
-        hint.style.cssText = 'color:#991b1b; font-size:13px;';
+        hint.style.cssText = 'color:var(--ar-danger-text); font-size:14px;';
         tdNext.appendChild(hint);
       }
 
@@ -2564,7 +2557,7 @@
     rows.forEach(appendRow);
     if (!rows.length) {
       tbody.innerHTML =
-        '<tr><td colspan="5" style="padding:16px; color:#999; text-align:center;">' +
+        '<tr><td colspan="5" style="padding:16px; color:var(--ar-text-3); text-align:center;">' +
         '已設定的起點角色在角色定義表都有對應的關卡與下一關</td></tr>';
     }
 
@@ -2646,8 +2639,8 @@
 
   /** 確認視窗裡的預覽清單（可捲動的明細框）；lines 是已經跳脫過的 HTML 片段 */
   const previewListHtml = (lines) =>
-    `<div style="max-height:220px; overflow-y:auto; border:1px solid #e5e7eb; border-radius:6px; padding:4px 10px; font-size:14px;">` +
-    lines.map((l) => `<div style="padding:4px 2px; border-bottom:1px solid #f0f0f0;">${l}</div>`).join('') +
+    `<div style="max-height:220px; overflow-y:auto; border:1px solid var(--ar-line); border-radius:6px; padding:4px 10px; font-size:14px;">` +
+    lines.map((l) => `<div style="padding:4px 2px; border-bottom:1px solid var(--ar-line);">${l}</div>`).join('') +
     `</div>`;
 
   /**
@@ -2662,9 +2655,9 @@
    */
   const writeResultOptions = ({ ok, failed, errors }, verb, noun) => {
     const errorHtml = failed
-      ? `<div style="text-align:left;">成功 <strong>${ok}</strong> 筆、失敗 <strong style="color:#c0392b;">${failed}</strong> 筆。<br>` +
+      ? `<div style="text-align:left;">成功 <strong>${ok}</strong> 筆、失敗 <strong style="color:var(--ar-danger-text);">${failed}</strong> 筆。<br>` +
         `失敗的批次一筆都沒有寫入，重新掃描後會留在清單上，可以再勾選重試。` +
-        `<div style="margin-top:8px; color:#c0392b; font-size:13px;">${
+        `<div style="margin-top:8px; color:var(--ar-danger-text); font-size:14px;">${
           [...new Set(errors)].map((e) => esc(e)).join('<br>')}</div></div>`
       : '';
     switch (true) {
@@ -2726,20 +2719,21 @@
     overlay.id = CONFIG.OVERLAY_ID;
     overlay.style.cssText =
       // z-index 必須低於 SweetAlert2 的 1060，確認/結果視窗才能疊在報告上方
-      'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1050; display:flex; align-items:center; justify-content:center;';
+      'position:fixed; inset:0; background:rgba(29,28,26,.55); z-index:1050; display:flex; align-items:center; justify-content:center;';
 
     const panel = document.createElement('div');
     panel.style.cssText =
-      'background:#fff; border-radius:10px; width:min(1120px, 96vw); height:min(720px, 92vh); ' +
-      'display:flex; flex-direction:column; padding:20px 24px; box-shadow:0 8px 40px rgba(0,0,0,.25);';
+      'background:#fff; border-radius:20px; font-family:var(--ar-font); color:var(--ar-text); width:min(1120px, 96vw); height:min(720px, 92vh); ' +
+      'display:flex; flex-direction:column; padding:20px 24px; box-shadow:var(--ar-shadow-pop);';
+    panel.className = 'ar-tool-panel';
 
     panel.innerHTML = `
       <div style="display:flex; align-items:center; margin-bottom:4px;">
-        <h2 style="font-size:18px; margin:0;">簽核系統涵蓋率檢查</h2>
-        <span style="font-size:13px; color:#666; margin-left:12px;">使用中帳號 ${model.totalActive} 人／已停用 ${model.totalInactive} 人</span>
-        <button data-role="close" style="margin-left:auto; font-size:20px; border:none; background:none; cursor:pointer;">✕</button>
+        <h2 class="ar-modal__title">簽核系統涵蓋率檢查</h2>
+        <span style="font-size:14px; color:var(--ar-text-2); margin-left:12px;">使用中帳號 ${model.totalActive} 人／已停用 ${model.totalInactive} 人</span>
+        <button data-role="close" class="ar-modal-close" style="margin-left:auto;">✕</button>
       </div>
-      <div data-role="tabs" style="display:flex; gap:8px; margin:10px 0; flex-wrap:wrap;"></div>
+      <div data-role="tabs" class="ar-tabs" style="margin:10px 0;"></div>
       <div data-role="body" style="flex:1; overflow:hidden;"></div>
     `;
 
@@ -2772,15 +2766,15 @@
         // 唯一一道把關：跨多單位、可能上百筆、不可逆的寫入，一定要讓 HR 看到
         // 「幾組／幾人」與具體是哪些單位－職稱 → 角色，不能只講一個籠統的人數
         const listHtml = pickedGroups.map((g) =>
-          `<div style="padding:4px 2px; border-bottom:1px solid #f0f0f0;">` +
+          `<div style="padding:4px 2px; border-bottom:1px solid var(--ar-line);">` +
           `${esc(g.label)} → <strong>${esc(g.roleLabel)}</strong>` +
           (g.isNew
             ? '<span style="margin-left:6px; padding:0 6px; border-radius:4px; ' +
-              'background:#dbeafe; color:#1e40af; font-size:12px; font-weight:700;">新建</span>'
+              'background:var(--ar-info-bg); color:var(--ar-info-text); font-size:13px; font-weight:700;">新建</span>'
             : '') +
           `（${g.count} 人）` +
           (g.nextLabel
-            ? `<br><span style="color:#1a6ea8; font-size:13px;">└ 這一關的下一關一併設為「${esc(g.nextLabel)}」</span>`
+            ? `<br><span style="color:var(--ar-info-text); font-size:14px;">└ 這一關的下一關一併設為「${esc(g.nextLabel)}」</span>`
             : '') +
           `</div>`,
         ).join('');
@@ -2788,16 +2782,16 @@
         // 已指定卻沒勾的列是「差一步就好了」，最容易被漏掉，用較重的顏色；
         // 還沒指定角色的列本來就不可能送出，講一聲就好
         const readyNote = readyRows
-          ? `<div style="margin-top:10px; color:#92400e; font-weight:600;">另有 <strong>${readyRows}</strong> 列（${readyPeople} 人）` +
+          ? `<div style="margin-top:10px; color:var(--ar-warning-text); font-weight:600;">另有 <strong>${readyRows}</strong> 列（${readyPeople} 人）` +
             `已經指定角色但沒有勾選，這次<strong>不會建立</strong>，留在清單裡等下次處理。</div>`
           : '';
         const unassignedNote = unassignedRows
-          ? `<div style="margin-top:6px; color:#777;">另有 ${unassignedRows} 列還沒指定起點角色，這次會略過。</div>`
+          ? `<div style="margin-top:6px; color:var(--ar-text-3);">另有 ${unassignedRows} 列還沒指定起點角色，這次會略過。</div>`
           : '';
 
         // 已經有記錄、只是沒填角色的人是「補填」不是「新建」，講清楚才不會以為會多出記錄
         const refillNote = refillCount
-          ? `<div style="margin-top:6px; color:#555;">其中 <strong>${refillCount}</strong> 人已經有起點記錄、` +
+          ? `<div style="margin-top:6px; color:var(--ar-text-2);">其中 <strong>${refillCount}</strong> 人已經有起點記錄、` +
             `只是沒填角色，會直接<strong>補填原記錄</strong>，不會新建。</div>`
           : '';
 
@@ -2805,7 +2799,7 @@
         // 簽核者是誰、起點指到哪一筆
         const newRoleRecords = newRoles.reduce((n, r) => n + r.memberCodes.length, 0);
         const newRoleNote = newRoles.length
-          ? `<div style="margin-top:10px; color:#1e40af; font-weight:600;">` +
+          ? `<div style="margin-top:10px; color:var(--ar-info-text); font-weight:600;">` +
             `其中 <strong>${newRoles.length}</strong> 個關卡在角色定義表還不存在，會一併建立` +
             `（共 <strong>${newRoleRecords}</strong> 筆角色記錄，一人一筆，簽核者就是這組同仁）。<br>` +
             `起點會指到這一關最先建立的那一筆，與既有角色的取法一致。</div>`
@@ -2813,7 +2807,7 @@
 
         // 這次動作會同時改到 685 與 686 兩張表，確認視窗要講清楚改了什麼
         const nextNote = nextUpdates.length
-          ? `<div style="margin-top:10px; color:#1a6ea8; font-weight:600;">其中 ${assignments.length} 個關卡在角色定義表還沒設下一關，` +
+          ? `<div style="margin-top:10px; color:var(--ar-info-text); font-weight:600;">其中 ${assignments.length} 個關卡在角色定義表還沒設下一關，` +
             `會在同一次動作裡一併補上（共 ${nextUpdates.length} 筆角色記錄）。</div>`
           : '';
 
@@ -2823,7 +2817,7 @@
           html:
             `<div style="text-align:left;">` +
             `<div style="margin-bottom:8px;">以下每組各設定一筆起點，同一個人不會重複建立：</div>` +
-            `<div style="max-height:220px; overflow-y:auto; border:1px solid #e5e7eb; border-radius:6px; padding:4px 10px; font-size:14px;">${listHtml}</div>` +
+            `<div style="max-height:220px; overflow-y:auto; border:1px solid var(--ar-line); border-radius:6px; padding:4px 10px; font-size:14px;">${listHtml}</div>` +
             newRoleNote + refillNote + nextNote + readyNote + unassignedNote +
             `</div>`,
           width: '620px',
@@ -2856,7 +2850,7 @@
     if (model.roleForm.error) {
       const note = document.createElement('div');
       note.style.cssText =
-        'background:#fff3cd; border:1px solid #f0c36d; border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:13px;';
+        'background:var(--ar-warning-bg); border:1px solid var(--ar-warning-line); border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:14px;';
       note.innerHTML =
         '<strong>讀不到角色定義表（685）的欄位設定，「＋ 在角色定義表建立這個關卡」暫時不會出現</strong>：' +
         `${esc(model.roleForm.error)}<br>` +
@@ -2892,9 +2886,9 @@
           return `<strong>${esc(roleName)}</strong>（${ps.length} 人）：` +
             esc(ps.map((p) => `${p.name}（${p.code}）`).join('、')) +
             (hasNext ? '' :
-              '<br><span style="color:#c0392b; font-size:13px;">└ 這一關還沒設下一關、也沒勾終點，新記錄會沿用同樣的空白設定</span>') +
+              '<br><span style="color:var(--ar-danger-text); font-size:14px;">└ 這一關還沒設下一關、也沒勾終點，新記錄會沿用同樣的空白設定</span>') +
             (nextConsistent ? '' :
-              `<br><span style="color:#c0392b; font-size:13px;">└ 同名記錄的下一關不一致，新記錄只沿用記錄 ${esc(tpl.recordId)} 的設定</span>`);
+              `<br><span style="color:var(--ar-danger-text); font-size:14px;">└ 同名記錄的下一關不一致，新記錄只沿用記錄 ${esc(tpl.recordId)} 的設定</span>`);
         });
 
         const ok = (await Swal.fire({
@@ -2906,15 +2900,15 @@
             `下一關等設定沿用同名記錄中編號最小的那筆。</div>` +
             previewListHtml(lines) +
             (noNextRoles
-              ? `<div style="margin-top:10px; color:#c0392b; font-weight:700;">有 ${noNextRoles} 個關卡還沒設下一關，` +
+              ? `<div style="margin-top:10px; color:var(--ar-danger-text); font-weight:700;">有 ${noNextRoles} 個關卡還沒設下一關，` +
                 `之後有人以它為起點會卡住——寫入後請到 G 分頁或「批次設定下一關」補上。</div>`
               : '') +
             (readyRows
-              ? `<div style="margin-top:10px; color:#92400e; font-weight:600;">另有 <strong>${readyRows}</strong> 人` +
+              ? `<div style="margin-top:10px; color:var(--ar-warning-text); font-weight:600;">另有 <strong>${readyRows}</strong> 人` +
                 `已經帶入角色但沒有勾選，這次<strong>不會加入</strong>。</div>`
               : '') +
             (unassignedRows
-              ? `<div style="margin-top:6px; color:#777;">另有 ${unassignedRows} 人還沒指定角色，這次會略過。</div>`
+              ? `<div style="margin-top:6px; color:var(--ar-text-3);">另有 ${unassignedRows} 人還沒指定角色，這次會略過。</div>`
               : '') +
             `</div>`,
           width: '660px',
@@ -2952,10 +2946,10 @@
             `<div style="margin-bottom:8px;">這些員工的 kintone 帳號已停用。只會取消勾選「啟用中」，記錄保留、不會刪除。</div>` +
             previewListHtml(targets.map((u) =>
               `${esc(u.name)}（${esc(u.code)}）` +
-              (u.recordIds.length > 1 ? `<span style="color:#888;">・${u.recordIds.length} 筆</span>` : '') +
-              (u.note ? `<br><span style="color:#166534; font-size:13px;">└ ${esc(u.note)}</span>` : ''))) +
+              (u.recordIds.length > 1 ? `<span style="color:var(--ar-text-3);">・${u.recordIds.length} 筆</span>` : '') +
+              (u.note ? `<br><span style="color:var(--ar-success-text); font-size:14px;">└ ${esc(u.note)}</span>` : ''))) +
             (rehired
-              ? `<div style="margin-top:10px; color:#166534; font-weight:600;">其中 ${rehired} 人疑似回任，` +
+              ? `<div style="margin-top:10px; color:var(--ar-success-text); font-weight:600;">其中 ${rehired} 人疑似回任，` +
                 `停用後請到 A 分頁替新帳號設定起點。</div>`
               : '') +
             `</div>`,
@@ -2987,7 +2981,7 @@
 
         // 角色底下還有活著的簽核者時，停用會連他們一起關掉，必須先講清楚
         const sharedHtml = shared.length
-          ? `<div style="color:#c0392b; font-weight:bold; margin-top:10px; text-align:left;">
+          ? `<div style="color:var(--ar-danger-text); font-weight:bold; margin-top:10px; text-align:left;">
                注意：以下角色還有其他在職簽核者，停用後他們也會一起失效：<br>
                ${esc(shared.map((s) => `${s.roleName}（另有 ${s.others} 人）`).join('、'))}
              </div>`
@@ -3003,7 +2997,7 @@
             `<strong>簽核者名單不會有任何變動</strong>。</div>` +
             previewListHtml(picked.map((u) =>
               `${esc(u.name)}（${esc(u.code)}）→ <strong>${esc(u.units.join('、'))}</strong>` +
-              (u.note ? `<br><span style="color:#166534; font-size:13px;">└ ${esc(u.note)}，建議改到 685 換人，而不是停用</span>` : ''))) +
+              (u.note ? `<br><span style="color:var(--ar-success-text); font-size:14px;">└ ${esc(u.note)}，建議改到 685 換人，而不是停用</span>` : ''))) +
             `</div>${sharedHtml}`,
           width: '620px',
           showCancelButton: true, confirmButtonText: '確定停用', cancelButtonText: '取消',
@@ -3044,7 +3038,7 @@
         // 有上游指向的角色停用後，那些鏈會直接斷掉（快取只載入啟用中的角色）
         const linked = targets.filter((r) => r.inbound > 0);
         const linkedHtml = linked.length
-          ? `<div style="color:#c0392b; font-weight:bold; margin-top:10px; text-align:left;">
+          ? `<div style="color:var(--ar-danger-text); font-weight:bold; margin-top:10px; text-align:left;">
                注意：以下關卡是別人簽核流程的其中一站，停用後那些流程會直接建立失敗（送單時就會被擋下來）：<br>
                ${esc(linked.map((r) => `${r.name}（${r.inbound} 條）`).join('、'))}<br>
                請一併把上游角色的「下一關」改指到別處。
@@ -3058,8 +3052,8 @@
             `<div style="text-align:left;"><div style="margin-bottom:8px;">這些角色是「指定個人」但沒有指定任何簽核者，` +
             `流程跑到這關沒人能簽。只會取消勾選「啟用中」，記錄保留、不會刪除。</div>` +
             previewListHtml(targets.map((r) =>
-              `${esc(r.name)}<span style="color:#888;">（${esc(r.code)}）</span>` +
-              (r.inbound ? `<span style="color:#c0392b;">・${r.inbound} 個關卡指向</span>` : ''))) +
+              `${esc(r.name)}<span style="color:var(--ar-text-3);">（${esc(r.code)}）</span>` +
+              (r.inbound ? `<span style="color:var(--ar-danger-text);">・${r.inbound} 個關卡指向</span>` : ''))) +
             `</div>${linkedHtml}`,
           width: '620px',
           showCancelButton: true, confirmButtonText: '確定停用', cancelButtonText: '取消',
@@ -3101,7 +3095,7 @@
         }
 
         const listHtml = picked.map((p) =>
-          `<div style="padding:4px 2px; border-bottom:1px solid #f0f0f0;">` +
+          `<div style="padding:4px 2px; border-bottom:1px solid var(--ar-line);">` +
           `${esc(p.roleName)} → <strong>${esc(p.nextLabel)}</strong>（影響 ${p.count} 人）</div>`,
         ).join('');
 
@@ -3112,7 +3106,7 @@
             `<div style="text-align:left;">` +
             `<div style="margin-bottom:8px;">同名角色是同一關，補設會寫進該關卡的每一筆記錄，` +
             `共 <strong>${updates.length}</strong> 筆，影響 <strong>${peopleCount}</strong> 位以它為起點的同仁：</div>` +
-            `<div style="max-height:220px; overflow-y:auto; border:1px solid #e5e7eb; border-radius:6px; padding:4px 10px; font-size:14px;">${listHtml}</div>` +
+            `<div style="max-height:220px; overflow-y:auto; border:1px solid var(--ar-line); border-radius:6px; padding:4px 10px; font-size:14px;">${listHtml}</div>` +
             `</div>`,
           width: '620px',
           showCancelButton: true, confirmButtonText: '確定補設', cancelButtonText: '取消',
@@ -3139,12 +3133,12 @@
 
     const tabGNote = document.createElement('div');
     tabGNote.style.cssText =
-      'background:#fff3cd; border:1px solid #f0c36d; border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:13px;';
+      'background:var(--ar-warning-bg); border:1px solid var(--ar-warning-line); border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:14px;';
     tabGNote.innerHTML =
       '<strong>這些同仁在員工起點對照表已經設好起點，角色定義表那一關卻還沒設完整</strong>，送單時會卡在產生簽核流程。<br>' +
-      '<span style="color:#92400e; font-weight:700;">沒有設下一關</span>：選好下一關後勾起來，' +
+      '<span style="color:var(--ar-warning-text); font-weight:700;">沒有設下一關</span>：選好下一關後勾起來，' +
       '按下方按鈕批量補進角色定義表；同名關卡視為同一關，補設會一起寫進該關卡的每一筆記錄。<br>' +
-      '<span style="color:#991b1b; font-weight:700;">角色定義表沒有這個關卡</span>：整列紅底、勾不動。' +
+      '<span style="color:var(--ar-danger-text); font-weight:700;">角色定義表沒有這個關卡</span>：整列紅底、勾不動。' +
       '新建角色要決定簽核者、單位與職稱，本工具不代勞——請用「批量建立角色」補建，' +
       '或到員工起點對照表把這些人的起點改指到現有的關卡。<br>' +
       '帳號已停用的人不列在這裡，那是 C 分頁的範圍。';
@@ -3152,7 +3146,7 @@
 
     const tabFNote = document.createElement('div');
     tabFNote.style.cssText =
-      'background:#fff3cd; border:1px solid #f0c36d; border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:13px;';
+      'background:var(--ar-warning-bg); border:1px solid var(--ar-warning-line); border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:14px;';
     tabFNote.innerHTML =
       '<strong>這些角色是「指定個人」，卻沒有指定任何簽核者</strong>，流程跑到這一關沒有人能簽。<br>' +
       '「上一關」是有幾個關卡的「下一關」指向它——有數字的請先改掉那些關卡的指向，' +
@@ -3162,7 +3156,7 @@
 
     const tabBNote = document.createElement('div');
     tabBNote.style.cssText =
-      'background:#eef5fb; border:1px solid #b8d6ec; border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:13px;';
+      'background:var(--ar-info-bg); border:1px solid var(--ar-info-line); border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:14px;';
     tabBNote.innerHTML =
       '<strong>每個人已經帶入「他自己那一關」</strong>（先比單位＋職稱，配不到再看員工起點對照表的起點），' +
       '看過沒問題就勾起來，按一次全部加入；每人各建一筆角色記錄，既有記錄不動。<br>' +
@@ -3172,7 +3166,7 @@
 
     const tabENote = document.createElement('div');
     tabENote.style.cssText =
-      'background:#eef5fb; border:1px solid #b8d6ec; border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:13px;';
+      'background:var(--ar-info-bg); border:1px solid var(--ar-info-line); border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:14px;';
     tabENote.innerHTML =
       '<strong>這些帳號的姓名沒有「中文 + 英文」都具備</strong>（只有中文、只有英文，或純數字／代號／符號），' +
       '多半是系統／測試／整合用帳號，或姓名尚未依規則補齊。<br>' +
@@ -3186,7 +3180,7 @@
     if (model.groupWarnings.length) {
       const warn = document.createElement('div');
       warn.style.cssText =
-        'background:#fff3cd; border:1px solid #f0c36d; border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:13px;';
+        'background:var(--ar-warning-bg); border:1px solid var(--ar-warning-line); border-radius:6px; padding:10px 14px; margin-bottom:10px; font-size:14px;';
       warn.innerHTML =
         '<strong>以下簽核群組內有已停用的帳號</strong>（群組成員請 IT 至 cybozu 後台移除，本工具無法代勞）：<br>' +
         model.groupWarnings.map((w) => `・${esc(w)}`).join('<br>');
@@ -3209,13 +3203,12 @@
       bodyEl.appendChild(t.el);
       tabs.forEach((x) => {
         const btn = tabsEl.querySelector(`[data-key="${x.key}"]`);
-        btn.style.background = x.key === key ? '#3498db' : '#eee';
-        btn.style.color = x.key === key ? '#fff' : '#333';
+        btn.classList.toggle('is-active', x.key === key);
+        btn.setAttribute('aria-selected', String(x.key === key));
       });
     };
     tabsEl.innerHTML = tabs.map((t) => `
-      <button data-key="${t.key}" title="${esc(t.hint)}"
-              style="font-size:14px; padding:8px 18px; border:none; border-radius:6px; cursor:pointer;">
+      <button data-key="${t.key}" title="${esc(t.hint)}" class="ar-tab" role="tab">
         ${esc(t.label)}
       </button>`).join('');
     tabsEl.addEventListener('click', (e) => {

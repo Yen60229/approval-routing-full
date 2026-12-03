@@ -10,6 +10,7 @@
  * 【依賴】
  * - core/01-config.js（Config）
  * - core/04-utils.js（Utils）
+ * - core/10-ui-theme.js（--ar-* 顏色變數、.ar-tag 標籤）
  *
  * 【變更履歷】
  * 2026-04-18  Jimmy/Claude  初版建立
@@ -37,6 +38,8 @@
  *                           表頭改為「上一關／上2關…」與右側的「本關／下N關」同一套說法
  *                           （原本靠左會讓同一欄一列是課長、一列是課員；當初靠左是為了避免
  *                            內容被推出畫面，該問題已由標籤換行與 660px 上限解決）
+ * 2026-12-03  Jimmy/Claude  UI 改版：顏色改用共用色票（目前這一關＝橘、終點＝綠、中斷＝紅），
+ *                           狀態標籤改用 .ar-tag；人數徽章、提示框、小字放大一階
  */
 (() => {
   'use strict';
@@ -175,9 +178,9 @@
   const timelineStyles = `
     <style>
       @keyframes ar-pulse-anim {
-        0%   { box-shadow: 0 0 0 0   rgba(59, 130, 246, 0.6); }
-        70%  { box-shadow: 0 0 0 8px rgba(59, 130, 246, 0);   }
-        100% { box-shadow: 0 0 0 0   rgba(59, 130, 246, 0);   }
+        0%   { box-shadow: 0 0 0 0   rgba(217, 72, 15, 0.55); }
+        70%  { box-shadow: 0 0 0 8px rgba(217, 72, 15, 0);    }
+        100% { box-shadow: 0 0 0 0   rgba(217, 72, 15, 0);    }
       }
       .ar-pulse { animation: ar-pulse-anim 2s infinite; }
 
@@ -189,48 +192,48 @@
       /* 上游太寬時在自己這一塊裡橫捲，不把右邊的共同段落推出畫面外 */
       .ar-up { min-width: 0; max-width: 660px; overflow-x: auto; }
       .ar-common {
-        background: #f8fafc; border-left: 2px solid #cbd5e1;
+        background: var(--ar-bg-soft); border-left: 2px solid var(--ar-line-strong);
         border-radius: 0 8px 8px 0; padding: 8px 16px; flex-shrink: 0;
       }
 
       /* 階層對齊表：一列 = 一條上游分支，一欄 = 離本關同樣距離的一關（右對齊） */
       .ar-grid { border-collapse: separate; border-spacing: 0; }
       .ar-grid th {
-        font-size: 11px; color: #94a3b8; font-weight: 700; text-align: left;
+        font-size:13px; color: var(--ar-text-3); font-weight: 700; text-align: left;
         padding: 0 12px 6px; letter-spacing: 0.5px; white-space: nowrap;
       }
-      .ar-grid td { padding: 6px 12px; border-top: 1px solid #eef2f6; vertical-align: middle; white-space: nowrap; }
+      .ar-grid td { padding: 6px 12px; border-top: 1px solid var(--ar-line); vertical-align: middle; white-space: nowrap; }
       .ar-grid tbody tr:first-child td { border-top: none; }
 
       /* 左欄的單位名（同一列共用時只寫一次） */
-      .ar-unit { font-size: 13px; color: #64748b; }
+      .ar-unit { font-size:14px; color: var(--ar-text-2); }
 
       /* 一關有很多人時，標籤在格子內換行（不換行會把整張表撐到要拖畫面才看得完） */
       /* 選擇器要比 .ar-grid td 更明確，否則被上面的 nowrap 蓋掉 */
       .ar-grid td.ar-chips { white-space: normal; max-width: 420px; }
 
       /* 關與關之間的方向指示 */
-      .ar-arrow { color: #cbd5e1; margin-right: 6px; flex-shrink: 0; }
-      .ar-to    { color: #cbd5e1; padding-left: 0; padding-right: 0; }
+      .ar-arrow { color: var(--ar-text-3); margin-right: 6px; flex-shrink: 0; }
+      .ar-to    { color: var(--ar-text-3); padding-left: 0; padding-right: 0; }
       /* 箭頭是 inline、節點是 block，不包成 flex 會被擠到下一行 */
       .ar-cell-row { display: flex; align-items: center; }
 
       /* 上游收合按鈕與搜尋框 */
       .ar-fold-btn {
         display: inline-flex; align-items: center; gap: 8px;
-        background: #fff; border: 1px dashed #cbd5e1; border-radius: 20px;
-        padding: 6px 14px; font-size: 13px; color: #475569; cursor: pointer;
+        background: #fff; border: 1px dashed var(--ar-line-strong); border-radius: 20px;
+        padding: 6px 14px; font-size:14px; color: var(--ar-text-2); cursor: pointer;
         font-family: inherit;
       }
-      .ar-fold-btn:hover { border-color: #94a3b8; background: #f8fafc; }
-      .ar-fold-hint { color: #94a3b8; }
+      .ar-fold-btn:hover { border-color: var(--ar-line-strong); background: var(--ar-bg-soft); }
+      .ar-fold-hint { color: var(--ar-text-3); }
       .ar-search-box {
-        width: 220px; padding: 5px 10px; font-size: 13px; font-family: inherit;
-        border: 1px solid #cbd5e1; border-radius: 6px; color: #475569;
+        width: 220px; padding: 5px 10px; font-size:14px; font-family: inherit;
+        border: 1px solid var(--ar-line-strong); border-radius: 6px; color: var(--ar-text-2);
       }
-      .ar-search-box:focus { outline: none; border-color: #3b82f6; }
+      .ar-search-box:focus { outline: none; border-color: var(--ar-primary); }
       .ar-search-bar { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
-      .ar-search-note { font-size: 12px; color: #94a3b8; }
+      .ar-search-note { font-size:13px; color: var(--ar-text-3); }
 
       /* 展開後仍限制高度，避免上百列把整頁撐到幾千像素 */
       .ar-up-scroll { max-height: 420px; overflow-y: auto; }
@@ -238,8 +241,8 @@
       /* 上游職稱標籤 */
       .ar-chip {
         display: inline-flex; align-items: center;
-        background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px;
-        padding: 2px 8px; font-size: 13px; color: #475569;
+        background: var(--ar-bg-soft); border: 1px solid var(--ar-line); border-radius: 6px;
+        padding: 2px 8px; font-size:14px; color: var(--ar-text-2);
         margin: 2px 5px 2px 0; cursor: help;
         white-space: nowrap;   /* 折行只發生在標籤之間，不把角色名折斷 */
       }
@@ -247,24 +250,24 @@
       /* 混合單位的列：左欄的單位選擇器（點開 → 選單位 → 才顯示該單位的人） */
       .ar-unit-pick {
         display: inline-flex; align-items: center; gap: 6px;
-        background: none; border: none; font-family: inherit; font-size: 13px;
-        color: #475569; cursor: pointer; padding: 2px 4px; border-radius: 4px;
+        background: none; border: none; font-family: inherit; font-size:14px;
+        color: var(--ar-text-2); cursor: pointer; padding: 2px 4px; border-radius: 4px;
       }
-      .ar-unit-pick:hover { background: #f1f5f9; }
+      .ar-unit-pick:hover { background: var(--ar-bg-soft); }
       .ar-unit-list { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 4px; }
       .ar-unit-opt {
-        background: none; border: none; font-family: inherit; font-size: 12px;
-        color: #2563eb; cursor: pointer; padding: 2px 6px; border-radius: 4px;
+        background: none; border: none; font-family: inherit; font-size:13px;
+        color: var(--ar-primary-hover); cursor: pointer; padding: 2px 6px; border-radius: 4px;
         text-align: left; white-space: nowrap;
       }
-      .ar-unit-opt:hover { background: #eff6ff; }
-      .ar-unit-opt.is-active { background: #dbeafe; font-weight: 700; }
-      .ar-unit-hint { font-size: 12px; color: #cbd5e1; white-space: nowrap; }
+      .ar-unit-opt:hover { background: var(--ar-primary-soft); }
+      .ar-unit-opt.is-active { background: var(--ar-primary-soft); font-weight: 700; }
+      .ar-unit-hint { font-size:13px; color: var(--ar-text-3); white-space: nowrap; }
 
       /* 一格內橫跨多個單位時：單位名自成一行寫一次，底下才是該單位的職稱 */
       .ar-unit-block + .ar-unit-block { margin-top: 8px; }
       .ar-unit-tag {
-        display: block; font-size: 11px; color: #94a3b8;
+        display: block; font-size:13px; color: var(--ar-text-3);
         white-space: nowrap; margin-bottom: 1px;
       }
 
@@ -272,28 +275,28 @@
       .ar-vchain { position: relative; padding-left: 2px; }
       .ar-vchain::before {
         content: ''; position: absolute; left: 6px; top: 16px; bottom: 16px;
-        width: 2px; background: #cbd5e1;
+        width: 2px; background: var(--ar-line-strong);
       }
       .ar-vrow { display: flex; align-items: center; gap: 9px; padding: 4px 0; position: relative; }
       /* 圓點外圈用儲存格底色描邊，讓垂直線看起來被節點斷開 */
-      .ar-vdot { box-shadow: 0 0 0 3px #f8fafc; }
-      .ar-step { font-size: 11px; color: #94a3b8; min-width: 40px; flex-shrink: 0; }
+      .ar-vdot { box-shadow: 0 0 0 3px var(--ar-bg-soft); }
+      .ar-step { font-size:13px; color: var(--ar-text-3); min-width: 40px; flex-shrink: 0; }
 
       /* 人數 badge */
       .ar-count-badge {
         display: inline-flex; align-items: center; justify-content: center;
-        background: #f1f5f9; color: #64748b; font-size: 10px; font-weight: 700;
-        width: 17px; height: 17px; border-radius: 50%;
-        margin-left: 5px; border: 1px solid #cbd5e1; flex-shrink: 0;
+        background: var(--ar-bg-beige); color: var(--ar-text-2); font-size:13px; font-weight: 700;
+        min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px;
+        margin-left: 5px; border: 1px solid var(--ar-line-strong); flex-shrink: 0;
       }
 
       /* Trigger：只設游標，tooltip 本身掛在 body（不受 overflow 裁切） */
       .ar-tip { display: inline-flex; align-items: center; cursor: help; }
 
       /* Floating tooltip（body 層） — 樣式由 JS 建立，這裡放共用子元素樣式 */
-      .ar-tt-title  { color: #94a3b8; font-size: 10px; margin-bottom: 4px; }
+      .ar-tt-title  { color: rgba(255,255,255,.72); font-size:14px; margin-bottom: 4px; }
       .ar-tt-person { display: flex; align-items: center; gap: 5px; padding: 2px 0; }
-      .ar-tt-person + .ar-tt-person { border-top: 1px solid #334155; margin-top: 3px; padding-top: 5px; }
+      .ar-tt-person + .ar-tt-person { border-top: 1px solid rgba(255,255,255,.16); margin-top: 3px; padding-top: 5px; }
     </style>
   `;
 
@@ -307,9 +310,9 @@
       tip.id = 'ar-floating-tip';
       tip.style.cssText =
         'position:fixed;display:none;z-index:999999;' +
-        'background:#1e293b;color:#f8fafc;font-size:12px;' +
-        'border-radius:6px;padding:8px 12px;white-space:nowrap;' +
-        'pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.28);' +
+        'background:var(--ar-ink);color:#fff;font-size:14px;font-family:var(--ar-font);' +
+        'border-radius:10px;padding:10px 14px;white-space:nowrap;line-height:1.6;' +
+        'pointer-events:none;box-shadow:var(--ar-shadow-pop);' +
         'min-width:110px;';
       document.body.appendChild(tip);
     }
@@ -441,7 +444,7 @@
   };
 
   /** 人頭 SVG icon（tooltip 用） */
-  const PERSON_ICON = `<svg width="11" height="11" viewBox="0 0 16 16" fill="#94a3b8" style="flex-shrink:0"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 1a7 7 0 0 0-7 7h14a7 7 0 0 0-7-7z"/></svg>`;
+  const PERSON_ICON = `<svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" style="flex-shrink:0;opacity:.75"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 1a7 7 0 0 0-7 7h14a7 7 0 0 0-7-7z"/></svg>`;
 
   /**
    * 繪製單一節點（圓點 + 文字）。
@@ -453,19 +456,20 @@
    * @param {string[]} [holderNames] - 覆寫 role.holderNames（合併節點使用）
    */
   /** 各狀態的配色與標籤（橫式節點與直式節點共用） */
+  // 顏色用 core/10 的 CSS 變數：目前這一關＝主色橘、終點＝綠、中斷＝紅，其餘一般關卡用深灰字
   const NODE_STYLE = Object.freeze({
-    normal:  { dotBg: '#e2e8f0', dotBorder: '#94a3b8', titleColor: '#64748b', pulseClass: '', badge: '' },
+    normal:  { dotBg: '#fff', dotBorder: 'var(--ar-line-strong)', titleColor: 'var(--ar-text)', pulseClass: '', badge: '' },
     current: {
-      dotBg: '#3b82f6', dotBorder: '#2563eb', titleColor: '#1d4ed8', pulseClass: 'ar-pulse',
-      badge: '<span style="background:#e0e7ff;color:#4f46e5;font-size:11px;padding:2px 8px;border-radius:12px;margin-left:8px;font-weight:600;border:1px solid #c7d2fe;">目前</span>',
+      dotBg: 'var(--ar-primary)', dotBorder: 'var(--ar-primary-hover)', titleColor: 'var(--ar-primary-hover)', pulseClass: 'ar-pulse',
+      badge: '<span class="ar-tag ar-tag--primary" style="margin-left:8px;">目前</span>',
     },
     end: {
-      dotBg: '#22c55e', dotBorder: '#16a34a', titleColor: '#15803d', pulseClass: '',
-      badge: '<span style="background:#dcfce7;color:#16a34a;font-size:11px;padding:2px 8px;border-radius:12px;margin-left:8px;font-weight:600;border:1px solid #bbf7d0;">終點</span>',
+      dotBg: 'var(--ar-success)', dotBorder: 'var(--ar-success-text)', titleColor: 'var(--ar-success-text)', pulseClass: '',
+      badge: '<span class="ar-tag ar-tag--success" style="margin-left:8px;">終點</span>',
     },
     broken: {
-      dotBg: '#ef4444', dotBorder: '#dc2626', titleColor: '#b91c1c', pulseClass: '',
-      badge: '<span style="background:#fee2e2;color:#b91c1c;font-size:11px;padding:2px 8px;border-radius:12px;margin-left:8px;font-weight:600;">中斷</span>',
+      dotBg: 'var(--ar-danger)', dotBorder: 'var(--ar-danger-text)', titleColor: 'var(--ar-danger-text)', pulseClass: '',
+      badge: '<span class="ar-tag ar-tag--danger" style="margin-left:8px;">中斷</span>',
     },
   });
 
@@ -839,8 +843,8 @@
       } catch { /* detail 頁必為已存在記錄 → 忽略 */ }
 
       return isUnsaved
-        ? '<div style="color:#999; padding:12px;">儲存後即可預覽簽核流程</div>'
-        : '<div style="color: #999; padding: 12px;">找不到此角色的資料，請確認是否已啟用。</div>';
+        ? '<div style="color:var(--ar-text-3); padding:12px;">儲存後即可預覽簽核流程</div>'
+        : '<div style="color: var(--ar-text-3); padding: 12px;">找不到此角色的資料，請確認是否已啟用。</div>';
     }
 
     // 目前節點 + 下游（所有上游分支共用，只畫一次）
@@ -860,7 +864,7 @@
 
     return `
       ${timelineStyles}
-      <div style="padding: 16px 24px; overflow-x: auto; background: #fafafa; border-radius: 8px; border: 1px solid #f0f0f0;">
+      <div class="ar-ui" style="padding: 16px 24px; overflow-x: auto; background: var(--ar-bg-soft); border-radius: 12px; border: 1px solid var(--ar-line);">
         <div class="ar-layout">
           ${renderUpstreamBlockHtml(rows)}
           ${commonHtml}
@@ -911,15 +915,15 @@
   const renderChainPreview = async (currentRoleId) => {
     if (!currentRoleId) {
       mountPreview(
-        '<div style="color:#999; padding:12px;">儲存後即可預覽簽核流程</div>',
+        '<div style="color:var(--ar-text-3); padding:12px;">儲存後即可預覽簽核流程</div>',
       );
       return;
     }
 
     // ① 立刻顯示 Loading（同步，不等 API）
     mountPreview(`
-    <div style="padding:16px 24px;display:flex;align-items:center;gap:10px;color:#888;font-size:14px;">
-      <span style="display:inline-block;width:16px;height:16px;border:2px solid #1a73e8;
+    <div style="padding:16px 24px;display:flex;align-items:center;gap:10px;color:var(--ar-text-3);font-size:14px;">
+      <span style="display:inline-block;width:16px;height:16px;border:2px solid var(--ar-primary);
                    border-top-color:transparent;border-radius:50%;
                    animation:ar-spin 0.7s linear infinite;flex-shrink:0;"></span>
       更新預覽，請稍後…
@@ -972,7 +976,7 @@
     safeHandler(async (event) => {
       setTimeout(() => {
         mountPreview(
-          '<div style="color:#999; padding:12px;">儲存後即可預覽簽核流程</div>',
+          '<div style="color:var(--ar-text-3); padding:12px;">儲存後即可預覽簽核流程</div>',
         );
       }, 0);
       return event;

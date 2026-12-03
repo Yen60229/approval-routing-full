@@ -14,6 +14,7 @@
  * 【依賴】
  *   - core/01-config.js（Config）
  *   - core/04-utils.js（Utils）
+ *   - core/10-ui-theme.js（.ar-btn、.ar-alert、.ar-report 等共用樣式）
  *
  * 【變更履歷】
  *   2026-04-18  Jimmy/Claude  初版建立
@@ -23,6 +24,9 @@
  *                             可直接重傳，不會產生重複記錄
  *   2026-08-19  Jimmy/Claude  dry-run 加驗「帳號已停用」（以登入名稱查得的 valid 為準），
  *                             離職又回鍋者提示改用新帳號的登入名稱
+ *   2026-12-03  Jimmy/Claude  UI 改版：匯入鈕改主色膠囊鈕、說明字放大；匯入前檢查視窗改用共用樣式
+ *                             （問題清單用黃色提示框、可匯入筆數放大），標題拿掉「Dry Run」；
+ *                             問題清單內容先跳脫再顯示（內容來自 CSV）
  */
 (() => {
   'use strict';
@@ -37,6 +41,15 @@
 
   const BTN_ID = 'ar-batch-import-btn';
   const INPUT_ID = 'ar-csv-file-input';
+
+  const CONFIG = Object.freeze({
+    DIALOG_WIDTH: 640,          // 匯入前檢查視窗寬度（px）
+    ERROR_LIST_MAX_HEIGHT: 240, // 問題清單最大高度（px），超過就捲動
+  });
+
+  const esc = (s) => String(s ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
   /**
    * 解析 CSV 文字內容
@@ -242,28 +255,33 @@
    * @returns {Promise<boolean>} HR 是否確認執行
    */
   const showDryRunResult = async (valid, errors) => {
+    // 問題清單內容來自 CSV，先跳脫再放進 HTML
     const errorHtml = errors.length > 0
-      ? `<div style="text-align:left; max-height:200px; overflow-y:auto; margin-bottom:12px; padding:8px; background:#fff3cd; border-radius:4px; font-size:13px;">
-           <strong>⚠ 以下 ${errors.length} 筆有問題（將跳過）：</strong><br>
-           ${errors.map((e) => `・${e}`).join('<br>')}
-         </div>`
+      ? `<div class="ar-alert ar-alert--warning" style="margin-bottom:14px;"><div style="flex:1;min-width:0;">
+           <strong>以下 ${errors.length} 筆有問題，匯入時會跳過：</strong>
+           <div style="max-height:${CONFIG.ERROR_LIST_MAX_HEIGHT}px;overflow-y:auto;margin-top:6px;">
+             <ul class="ar-list">${errors.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>
+           </div>
+         </div></div>`
       : '';
 
     const result = await Swal.fire({
       icon: errors.length > 0 ? 'warning' : 'info',
-      title: '匯入預覽（Dry Run）',
+      title: '匯入前檢查',
+      width: CONFIG.DIALOG_WIDTH,
       html: `
-        ${errorHtml}
-        <div style="font-size:15px;">
-          可匯入：<strong>${valid.length} 筆</strong><br>
-          ${errors.length > 0 ? `跳過：<strong>${errors.length} 筆</strong>` : ''}
+        <div class="ar-report">
+          ${errorHtml}
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <span class="ar-tag ar-tag--success ar-tag--lg">可匯入 ${valid.length} 筆</span>
+            ${errors.length > 0 ? `<span class="ar-tag ar-tag--warning ar-tag--lg">跳過 ${errors.length} 筆</span>` : ''}
+          </div>
+          <p class="ar-note" style="margin:14px 0 0;">確定要執行匯入嗎？</p>
         </div>
-        <p style="margin-top:12px; color:#666;">確定要執行匯入嗎？</p>
       `,
       showCancelButton: true,
       confirmButtonText: `確定匯入 ${valid.length} 筆`,
       cancelButtonText: '取消',
-      confirmButtonColor: '#3085d6',
     });
 
     return result.isConfirmed;
@@ -326,18 +344,20 @@
     if (document.getElementById(BTN_ID)) return;
 
     const wrapper = document.createElement('div');
-    wrapper.style.cssText = 'display: flex; align-items: center; gap: 8px; padding: 8px 0;';
+    wrapper.className = 'ar-ui';
+    wrapper.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:8px 0;';
 
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
     fileInput.id = INPUT_ID;
     fileInput.accept = '.csv';
-    fileInput.style.cssText = 'font-size: 14px;';
+    fileInput.style.cssText = 'font-size:15px;font-family:var(--ar-font);';
 
     const btn = document.createElement('button');
     btn.id = BTN_ID;
     btn.textContent = '批量匯入';
-    btn.style.cssText = 'font-size: 14px; padding: 8px 20px; background: #3498db; color: #fff; border: none; border-radius: 4px; cursor: pointer;';
+    btn.type = 'button';
+    btn.className = 'ar-btn ar-btn--primary';
     btn.addEventListener('click', async () => {
       try {
         await handleImport();
@@ -354,7 +374,7 @@
 
     const hint = document.createElement('span');
     hint.textContent = 'CSV 格式：員工帳號, 角色名稱（第一列為標題，例：jimmy001, MIS_課長）';
-    hint.style.cssText = 'font-size: 12px; color: #999;';
+    hint.className = 'ar-note';
 
     wrapper.appendChild(fileInput);
     wrapper.appendChild(btn);

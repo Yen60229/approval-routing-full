@@ -5,7 +5,7 @@
  *   1. 解除 kintone 預設 748px 寬度限制
  *   2. 注入分區標題，讓 HR 一眼看出欄位分組
  *      ▌ 簽核者設定（before holder_type）
- *      ▌ 簽核鏈 & 下一關設定（before chain_preview space）
+ *      ▌ 簽核流程與下一關設定（before chain_preview space）
  *
  * 【不動原生欄位】
  *   所有 kintone 原生欄位保持原位，只新增視覺標題與樣式
@@ -13,9 +13,11 @@
  * 【依賴】
  *   - core/01-config.js（Config）
  *   - core/04-utils.js（Utils.safeHandler）
+ *   - core/10-ui-theme.js（.ar-form-section 分區標題樣式）
  *
  * 【變更履歷】
  *   2026-04-19  Jimmy/Claude  初版建立
+ *   2026-12-03  Jimmy/Claude  UI 改版：分區標題改用共用樣式（16px 粗體＋主色條），「&」改成「與」
  */
 (() => {
   'use strict';
@@ -42,15 +44,8 @@
   const makeSectionEl = (text) => {
     const el = document.createElement('div');
     el.dataset.arSection = '1';
-    el.style.cssText = [
-      'font-size:12px',
-      'font-weight:700',
-      'color:#1a73e8',
-      'letter-spacing:2px',
-      'padding:20px 0 6px',
-      'border-top:2px solid #e8f0fe',
-      'margin-top:4px',
-    ].join(';');
+    // 外觀在 core/10 的 .ar-form-section：16px 粗體、左側主色條，原本 12px 淺藍字太小不好找
+    el.className = 'ar-form-section';
     el.textContent = text;
     return el;
   };
@@ -71,7 +66,7 @@
       // 往上找到可插入的層級（space 本身的 parent 通常是 row/cell level）
       const rowEl = spaceEl.parentElement;
       if (rowEl) {
-        rowEl.insertAdjacentElement('beforebegin', makeSectionEl('簽核流程 & 下一關設定'));
+        rowEl.insertAdjacentElement('beforebegin', makeSectionEl('簽核流程與下一關設定'));
       }
     }
   };

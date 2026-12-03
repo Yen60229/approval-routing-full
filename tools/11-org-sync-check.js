@@ -39,6 +39,8 @@
  *
  * 【變更履歷】
  *   2026-09-01  Jimmy/Claude  初版建立
+ *   2026-12-03  Jimmy/Claude  UI 改版：顏色改用 core/10-ui-theme.js 的色票（CSS 變數），12～13px 小字放大一階；
+ *                             按鈕、關閉鈕、分頁、視窗外框改用共用樣式
  */
 (() => {
   'use strict';
@@ -525,13 +527,13 @@
     input.placeholder = opts.placeholder || '輸入關鍵字搜尋…';
     input.style.cssText =
       `font-size:14px; padding:7px 9px; min-width:${opts.minWidth || '200px'}; box-sizing:border-box; ` +
-      'border:1px solid #ccc; border-radius:6px;';
+      'border:1px solid var(--ar-line-strong); border-radius:6px;';
 
     const panel = document.createElement('div');
     panel.style.cssText =
       'position:absolute; top:calc(100% + 4px); left:0; min-width:260px; max-height:260px; ' +
-      'overflow-y:auto; background:#fff; border:1px solid #ccc; border-radius:6px; ' +
-      'box-shadow:0 4px 16px rgba(0,0,0,.18); z-index:20; display:none;';
+      'overflow-y:auto; background:#fff; border:1px solid var(--ar-line-strong); border-radius:6px; ' +
+      'box-shadow:var(--ar-shadow-pop); z-index:20; display:none;';
 
     let selected = items.find((i) => i.value === opts.value) || null;
     if (selected) input.value = selected.label;
@@ -545,11 +547,11 @@
       panel.innerHTML = matches.length
         ? matches.map((m, i) => `
             <div data-idx="${i}" style="padding:7px 10px; cursor:pointer; font-size:14px;
-                 ${i === active ? 'background:#eef2ff;' : ''}">
+                 ${i === active ? 'background:var(--ar-info-bg);' : ''}">
               ${esc(m.label)}
-              ${m.sub ? `<span style="color:#888; font-size:12px; margin-left:6px;">${esc(m.sub)}</span>` : ''}
+              ${m.sub ? `<span style="color:var(--ar-text-3); font-size:13px; margin-left:6px;">${esc(m.sub)}</span>` : ''}
             </div>`).join('')
-        : '<div style="padding:10px; color:#999; font-size:13px;">找不到符合的項目</div>';
+        : '<div style="padding:10px; color:var(--ar-text-3); font-size:14px;">找不到符合的項目</div>';
       panel.style.display = 'block';
     };
 
@@ -603,7 +605,7 @@
   /** 確認視窗：條列即將寫入的內容（太長只顯示前 20 條） */
   const confirmPlan = async (title, notes, warnHtml = '') => {
     const shown = notes.slice(0, 20).map((n) => `<li style="margin:3px 0;">${esc(n)}</li>`).join('');
-    const more = notes.length > 20 ? `<p style="color:#666;">…以及其他 ${notes.length - 20} 項</p>` : '';
+    const more = notes.length > 20 ? `<p style="color:var(--ar-text-2);">…以及其他 ${notes.length - 20} 項</p>` : '';
     const result = await Swal.fire({
       icon: 'question',
       title,
@@ -645,26 +647,27 @@
     const overlay = document.createElement('div');
     overlay.id = CONFIG.OVERLAY_ID;
     overlay.style.cssText =
-      'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1050; display:flex; ' +
+      'position:fixed; inset:0; background:rgba(29,28,26,.55); z-index:1050; display:flex; ' +
       'align-items:center; justify-content:center;';
 
     const panel = document.createElement('div');
     panel.style.cssText =
-      'background:#fff; border-radius:10px; width:min(1180px, 96vw); height:min(780px, 93vh); ' +
-      'display:flex; flex-direction:column; padding:20px 24px; box-shadow:0 8px 40px rgba(0,0,0,.25);';
+      'background:#fff; border-radius:20px; font-family:var(--ar-font); color:var(--ar-text); width:min(1180px, 96vw); height:min(780px, 93vh); ' +
+      'display:flex; flex-direction:column; padding:20px 24px; box-shadow:var(--ar-shadow-pop);';
+    panel.className = 'ar-tool-panel';
 
     panel.innerHTML = `
       <div style="display:flex; align-items:center; margin-bottom:4px;">
-        <h2 style="font-size:19px; margin:0;">人事異動對照</h2>
-        <span style="font-size:13px; color:#666; margin-left:12px;">
+        <h2 class="ar-modal__title">人事異動對照</h2>
+        <span style="font-size:14px; color:var(--ar-text-2); margin-left:12px;">
           比對了 ${summary.scanned} 筆「指定個人」的角色記錄，其中 ${summary.mismatched} 筆與後台不符
         </span>
         <button data-role="close" title="關閉（Esc）"
-          style="margin-left:auto; font-size:22px; border:none; background:none; cursor:pointer;">✕</button>
+          class="ar-modal-close" style="margin-left:auto;">✕</button>
       </div>
 
-      <div data-role="tabs" style="display:flex; gap:6px; margin:12px 0 10px;"></div>
-      <div data-role="body" style="flex:1; overflow-y:auto; border:1px solid #e0e0e0; border-radius:6px; padding:12px;"></div>
+      <div data-role="tabs" class="ar-tabs" style="margin:12px 0 10px; align-self:flex-start;"></div>
+      <div data-role="body" style="flex:1; overflow-y:auto; border:1px solid var(--ar-line); border-radius:12px; padding:12px;"></div>
       <div data-role="footer" style="display:flex; gap:12px; align-items:center; margin-top:12px; flex-wrap:wrap;"></div>
     `;
 
@@ -682,10 +685,8 @@
 
     const renderTabs = () => {
       tabsEl.innerHTML = TAB_DEFS.map((t) => `
-        <button data-tab="${t.key}" style="font-size:15px; padding:9px 18px; border-radius:6px; cursor:pointer;
-          border:1px solid ${current === t.key ? '#16a085' : '#ddd'};
-          background:${current === t.key ? '#16a085' : '#fff'};
-          color:${current === t.key ? '#fff' : '#333'};">
+        <button data-tab="${t.key}" class="ar-tab${current === t.key ? ' is-active' : ''}" role="tab"
+          aria-selected="${current === t.key}">
           ${t.label}${counts[t.key] ? `（${counts[t.key]}）` : ''}
         </button>`).join('');
     };
@@ -703,13 +704,13 @@
       footerEl.innerHTML = '';
 
       if (!groups.length) {
-        bodyEl.innerHTML = `<p style="padding:24px; color:#666; font-size:15px; text-align:center;">
+        bodyEl.innerHTML = `<p style="padding:24px; color:var(--ar-text-2); font-size:15px; text-align:center;">
           沒有偵測到${kind === 'unit' ? '整個單位一起改名' : '整關一起改名'}的情形。</p>`;
         return;
       }
 
       bodyEl.innerHTML = `
-        <p style="font-size:14px; color:#555; margin:0 0 12px;">
+        <p style="font-size:14px; color:var(--ar-text-2); margin:0 0 12px;">
           ${kind === 'unit'
             ? '這些單位底下的<b>每一位</b>簽核者，後台都指向同一個新單位名稱，判定為單位改名。'
             : '這一關的<b>每一位</b>簽核者，後台都指向同一組新的單位／職稱，判定為關卡改名。'}
@@ -729,27 +730,26 @@
             .filter((c) => c.clash);
 
         const card = document.createElement('div');
-        card.style.cssText = 'border:1px solid #e5e7eb; border-radius:8px; padding:14px 16px;';
+        card.style.cssText = 'border:1px solid var(--ar-line); border-radius:8px; padding:14px 16px;';
         card.innerHTML = `
           <div style="font-size:16px; font-weight:700; margin-bottom:6px;">
             ${kind === 'unit'
-            ? `${esc(g.fromUnit)} <span style="color:#16a085;">→</span> ${esc(g.toUnit)}`
-            : `${esc(g.fromUnit)} - ${esc(g.fromTitle)} <span style="color:#16a085;">→</span> ${esc(g.toUnit)} - ${esc(g.toTitle)}`}
+            ? `${esc(g.fromUnit)} <span style="color:var(--ar-success-text);">→</span> ${esc(g.toUnit)}`
+            : `${esc(g.fromUnit)} - ${esc(g.fromTitle)} <span style="color:var(--ar-success-text);">→</span> ${esc(g.toUnit)} - ${esc(g.toTitle)}`}
           </div>
-          <div style="font-size:13px; color:#555; margin-bottom:8px;">影響 ${records.length} 筆記錄：
+          <div style="font-size:14px; color:var(--ar-text-2); margin-bottom:8px;">影響 ${records.length} 筆記錄：
             ${esc(records.slice(0, 8).map((r) => `${r.roleName}／${r.holderName}`).join('、'))}
             ${records.length > 8 ? ` …等 ${records.length} 筆` : ''}
           </div>
           ${clashes.length ? `
-            <div style="font-size:13px; color:#b45309; background:#fffbeb; border:1px solid #fde68a;
+            <div style="font-size:14px; color:var(--ar-warning-text); background:var(--ar-warning-bg); border:1px solid var(--ar-warning-line);
                         border-radius:6px; padding:8px 10px; margin-bottom:8px;">
               ⚠ 改名後會與既有關卡同名（${esc(clashes.map((c) => `${g.toUnit} - ${c.title}`).join('、'))}）。
               ${clashes.some((c) => c.nextConflict)
             ? '而且兩邊的「下一關」設定不同 —— 同名就是同一關，設定不一致會被健康檢查判為錯誤，建議先用「批次設定下一關」統一。'
             : '兩邊的下一關一致，合併後不會有矛盾。'}
             </div>` : ''}
-          <button data-gi="${gi}" style="font-size:15px; padding:9px 20px; background:#16a085; color:#fff;
-                  border:none; border-radius:6px; cursor:pointer;">套用改名（${records.length} 筆）</button>`;
+          <button data-gi="${gi}" class="ar-btn ar-btn--success">套用改名（${records.length} 筆）</button>`;
         cards.appendChild(card);
       });
 
@@ -786,19 +786,19 @@
       footerEl.innerHTML = '';
 
       if (!rows.length) {
-        bodyEl.innerHTML = '<p style="padding:24px; color:#666; font-size:15px; text-align:center;">沒有偵測到人員異動。</p>';
+        bodyEl.innerHTML = '<p style="padding:24px; color:var(--ar-text-2); font-size:15px; text-align:center;">沒有偵測到人員異動。</p>';
         return;
       }
 
       bodyEl.innerHTML = `
-        <p style="font-size:14px; color:#555; margin:0 0 12px;">
+        <p style="font-size:14px; color:var(--ar-text-2); margin:0 0 12px;">
           同一關只有部分人與後台不符 ＝ <b>人動了</b>。做法是<b>換人接手</b>：
           舊記錄的簽核者換成接任者（角色代碼不動，簽核流程完全不受影響），這個人另外掛到新關卡。
           <b>沒有填接任者</b>的話，舊記錄會被取消啟用中，指著它的上游與起點就會斷掉 —— 「影響」欄有數字時務必先安排接任者。
         </p>
         <table style="width:100%; border-collapse:collapse; font-size:14px;">
           <thead>
-            <tr style="background:#f5f5f5;">
+            <tr style="background:var(--ar-bg-soft);">
               <th style="padding:8px; width:36px;"></th>
               <th style="padding:8px; text-align:left;">簽核者</th>
               <th style="padding:8px; text-align:left;">目前的關卡</th>
@@ -830,33 +830,33 @@
           const idn = d.identity || {};
 
           return `
-            <tr data-i="${i}" style="border-top:1px solid #eee; vertical-align:top;">
+            <tr data-i="${i}" style="border-top:1px solid var(--ar-line); vertical-align:top;">
               <td style="padding:8px; text-align:center;">
                 <input type="checkbox" data-check="${esc(r.recordId)}" ${st.checked ? 'checked' : ''}>
               </td>
               <td style="padding:8px;">
                 <div style="font-weight:600;">${esc(r.holderName)}</div>
-                <div style="color:#888; font-size:12px;">${esc(r.holderCode)}</div>
+                <div style="color:var(--ar-text-3); font-size:13px;">${esc(r.holderCode)}</div>
               </td>
               <td style="padding:8px;">
                 <div>${esc(r.roleName)}</div>
-                <div style="color:#888; font-size:12px;">${esc(r.roleId)}</div>
+                <div style="color:var(--ar-text-3); font-size:13px;">${esc(r.roleId)}</div>
               </td>
               <td style="padding:8px;">
                 <div>${esc(idn.rawUnit || '（無組織）')}</div>
-                <div style="color:#555; font-size:12px;">職務：${esc(idn.rawTitle || '（未設定）')}
-                  ${idn.title && !idn.titleExact ? '<span style="color:#b45309;">（推測）</span>' : ''}</div>
+                <div style="color:var(--ar-text-2); font-size:13px;">職務：${esc(idn.rawTitle || '（未設定）')}
+                  ${idn.title && !idn.titleExact ? '<span style="color:var(--ar-warning-text);">（推測）</span>' : ''}</div>
               </td>
               <td style="padding:8px;">
                 <div style="font-weight:600;">${esc(d.target.unit)} - ${esc(d.target.title)}</div>
                 ${tpl
-            ? `<div style="color:#2e7d32; font-size:12px;">既有關卡，沿用它的下一關
+            ? `<div style="color:var(--ar-success-text); font-size:13px;">既有關卡，沿用它的下一關
                        ${esc(tpl.isChainEnd ? '（終點）' : tpl.nextRoleId || '（未設定）')}</div>`
-            : `<div style="color:#b45309; font-size:12px; margin-bottom:4px;">角色定義表還沒有這一關，會新建 → 請指定下一關</div>
+            : `<div style="color:var(--ar-warning-text); font-size:13px; margin-bottom:4px;">角色定義表還沒有這一關，會新建 → 請指定下一關</div>
                      <span data-slot="next" data-id="${esc(r.recordId)}"></span>`}
               </td>
               <td style="padding:8px;"><span data-slot="succ" data-id="${esc(r.recordId)}"></span></td>
-              <td style="padding:8px; font-size:12px; color:${refs.inboundRoles.length + refs.inboundEntries.length ? '#c0392b' : '#888'};">
+              <td style="padding:8px; font-size:13px; color:${refs.inboundRoles.length + refs.inboundEntries.length ? 'var(--ar-danger-text)' : 'var(--ar-text-3)'};">
                 上游 ${refs.inboundRoles.length}<br>起點 ${refs.inboundEntries.length}
               </td>
             </tr>`;
@@ -911,9 +911,8 @@
       });
 
       footerEl.innerHTML = `
-        <button data-role="apply" style="font-size:15px; padding:10px 24px; background:#16a085; color:#fff;
-                border:none; border-radius:6px; cursor:pointer;">套用勾選的異動</button>
-        <span data-role="hint" style="font-size:13px; color:#888;"></span>`;
+        <button data-role="apply" class="ar-btn ar-btn--success">套用勾選的異動</button>
+        <span data-role="hint" style="font-size:14px; color:var(--ar-text-3);"></span>`;
 
       const applyBtn = footerEl.querySelector('[data-role="apply"]');
       const hintEl   = footerEl.querySelector('[data-role="hint"]');
@@ -931,7 +930,7 @@
         hintEl.textContent = missingNext.length
           ? `⚠ 有 ${missingNext.length} 列要新建關卡但還沒指定下一關`
           : (list.length ? `已勾選 ${list.length} 人` : '');
-        hintEl.style.color = missingNext.length ? '#c0392b' : '#888';
+        hintEl.style.color = missingNext.length ? 'var(--ar-danger-text)' : 'var(--ar-text-3)';
       };
 
       applyBtn.addEventListener('click', async () => {
@@ -946,7 +945,7 @@
           (refs.inboundRoles.length + refs.inboundEntries.length) > 0);
 
         const warnHtml = risky.length ? `
-          <div style="color:#b91c1c; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:10px;">
+          <div style="color:var(--ar-danger-text); background:var(--ar-danger-bg); border:1px solid var(--ar-danger-line); border-radius:6px; padding:10px;">
             ⚠ 有 ${risky.length} 筆<b>沒有接任者</b>，舊記錄會被停用，但目前還有人指著它：<br>
             ${risky.slice(0, 6).map(({ d, refs }) =>
           `・${esc(d.record.roleName)}（${esc(d.record.roleId)}）：上一關 ${refs.inboundRoles.length} 個、員工送單起點 ${refs.inboundEntries.length} 筆`).join('<br>')}
@@ -999,16 +998,16 @@
       footerEl.innerHTML = '';
       const rows = classified.undecidable;
       if (!rows.length) {
-        bodyEl.innerHTML = '<p style="padding:24px; color:#666; font-size:15px; text-align:center;">沒有無法判定的記錄。</p>';
+        bodyEl.innerHTML = '<p style="padding:24px; color:var(--ar-text-2); font-size:15px; text-align:center;">沒有無法判定的記錄。</p>';
         return;
       }
       bodyEl.innerHTML = `
-        <p style="font-size:14px; color:#555; margin:0 0 12px;">
+        <p style="font-size:14px; color:var(--ar-text-2); margin:0 0 12px;">
           後台沒設組織／職務，或後台的單位名稱不在角色定義表（685）的「單位」選項裡。
           前者請 IT 到 cybozu 後台補，後者請確認角色定義表的單位選項與後台組織名稱是否完全一致（單位必須一字不差）。
         </p>
         <table style="width:100%; border-collapse:collapse; font-size:14px;">
-          <thead><tr style="background:#f5f5f5;">
+          <thead><tr style="background:var(--ar-bg-soft);">
             <th style="padding:8px; text-align:left;">簽核者</th>
             <th style="padding:8px; text-align:left;">目前的關卡</th>
             <th style="padding:8px; text-align:left;">後台單位</th>
@@ -1017,12 +1016,12 @@
           </tr></thead>
           <tbody>${rows.map((d) => {
         const idn = d.identity || {};
-        return `<tr style="border-top:1px solid #eee;">
+        return `<tr style="border-top:1px solid var(--ar-line);">
                 <td style="padding:8px;">${esc(d.record.holderName)}</td>
                 <td style="padding:8px;">${esc(d.record.roleName)}</td>
                 <td style="padding:8px;">${esc(idn.rawUnit || '—')}</td>
                 <td style="padding:8px;">${esc(idn.rawTitle || '—')}</td>
-                <td style="padding:8px; color:#b45309;">
+                <td style="padding:8px; color:var(--ar-warning-text);">
                   ${d.status === 'no_identity' ? '後台查不到所屬組織' : '後台的單位或職務對不到角色定義表的選項'}
                 </td>
               </tr>`;

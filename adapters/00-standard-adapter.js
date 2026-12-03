@@ -54,6 +54,8 @@
  *                              駁回不改 reject_state），修正 GAIA_IL03 狀態變更失敗
  *   2026-10-29  Jimmy/Claude  送出／同意也不改 next_approvers，改由安全網在進入新關卡後
  *                              預先放好下一關的人，執行者每關只變更一次（避免重複通知）
+ *   2026-12-03  Jimmy/Claude  UI 改版：彈窗按鈕改用跟 685／686／736 同一個主色（申請 App 不載 core/10，
+ *                              所以用 SweetAlert2 的 confirmButtonColor 直接指定，不注入樣式）
  */
 (() => {
   'use strict';
@@ -70,7 +72,25 @@
   } = window.ApprovalRouting.Config;
 
   const { getRole, getRouteConfig, getGroupMembers } = window.ApprovalRouting.ApiClient;
-  const { safeHandler, kintoneApi, showWarning } = window.ApprovalRouting.Utils;
+  const { safeHandler, kintoneApi } = window.ApprovalRouting.Utils;
+
+  /**
+   * 彈窗按鈕顏色：與 core/10-ui-theme.js 的主色、次要字色一致。
+   * 申請 App 上也可能有別人的程式在用 SweetAlert2，所以不注入全域樣式，只在這支的彈窗上指定。
+   */
+  const DIALOG_STYLE = Object.freeze({
+    confirmButtonColor: '#D9480F',
+    cancelButtonColor: '#78746D',
+  });
+
+  /** 警告視窗（需按確定）；與 Utils.showWarning 相同，只多了按鈕顏色 */
+  const showWarning = (title, text) => Swal.fire({
+    icon: 'warning',
+    title,
+    text,
+    confirmButtonText: '確定',
+    ...DIALOG_STYLE,
+  });
 
   /** 自動補正的重試上限：連續補正失敗代表有別的問題，不要無限重整頁面 */
   const MAX_AUTO_FIX = 2;
@@ -473,6 +493,7 @@
       showCancelButton: true,
       confirmButtonText: '是，正在測試',
       cancelButtonText: '否，照常補正',
+      ...DIALOG_STYLE,
     });
     try {
       if (result.isConfirmed) sessionStorage.setItem(key, String(step));

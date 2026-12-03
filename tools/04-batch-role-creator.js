@@ -36,6 +36,8 @@
  *                              還沒匯資料時視窗根本關不掉
  *   2026-10-28  Jimmy/Claude  新增記錄不再帶 role_name。它在 06-02 改成計算欄位，
  *                              官方文件載明計算欄位不能登錄值，帶了會讓整筆建不起來
+ *   2026-12-03  Jimmy/Claude  UI 改版：顏色改用 core/10-ui-theme.js 的色票（CSS 變數），12～13px 小字放大一階；
+ *                             按鈕、關閉鈕、分頁、視窗外框改用共用樣式
  */
 (function () {
   'use strict';
@@ -240,7 +242,7 @@
       /* ── 基礎字型 ── */
       #batch-role-modal,
       #batch-role-modal * {
-        font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif;
+        font-family: var(--ar-font);
         box-sizing: border-box;
       }
 
@@ -249,7 +251,7 @@
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(0,0,0,.55);
+        background: rgba(29,28,26,.55);
         z-index: 1000;
         overflow-y: auto;
         padding: 32px 20px;
@@ -260,9 +262,10 @@
         width: min(1320px, 96%);
         margin: 0 auto;
         background: #fff;
-        border-radius: 12px;
-        box-shadow: 0 16px 48px rgba(0,0,0,.22);
+        border-radius: 20px;
+        box-shadow: var(--ar-shadow-pop);
         padding: 32px 36px;
+        color: var(--ar-text);
       }
 
       /* ── 標題 ── */
@@ -279,32 +282,32 @@
         flex: none;
         width: 40px;
         height: 40px;
-        border: 1px solid #dfe6e9;
-        border-radius: 8px;
-        background: #fff;
-        color: #636e72;
+        border: 1px solid transparent;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--ar-text-2);
         font-size: 26px;
         line-height: 1;
         cursor: pointer;
-        transition: background .15s, color .15s;
+        transition: background .2s, color .2s;
       }
-      #batch-role-modal .modal-x:hover { background: #ffeaea; color: #e74c3c; border-color: #e74c3c; }
-      #batch-role-modal .modal-x:focus-visible { outline: 2px solid #2980b9; outline-offset: 2px; }
+      #batch-role-modal .modal-x:hover { background: var(--ar-bg-beige); color: var(--ar-ink); }
+      #batch-role-modal .modal-x:focus-visible { outline: none; box-shadow: var(--ar-focus); }
       #batch-role-modal h2 {
         margin: 0 0 26px;
         padding-bottom: 14px;
-        border-bottom: 3px solid #2980b9;
-        color: #1a2b3c;
+        border-bottom: 3px solid var(--ar-primary);
+        color: var(--ar-ink);
         font-size: 22px;
-        font-weight: 800;
-        letter-spacing: .02em;
+        font-weight: 700;
+        letter-spacing: .03em;
       }
 
       /* ── 區塊 ── */
       #batch-role-modal .section { margin-bottom: 30px; }
       #batch-role-modal .section h3 {
         margin: 0 0 12px;
-        color: #2c3e50;
+        color: var(--ar-ink);
         font-size: 17px;
         font-weight: 700;
       }
@@ -314,17 +317,17 @@
         width: 100%;
         min-height: 130px;
         padding: 12px 14px;
-        border: 1.5px solid #b2bec3;
-        border-radius: 6px;
+        border: 1.5px solid var(--ar-line-strong);
+        border-radius: var(--ar-radius);
         resize: vertical;
         font-size: 15px;
         line-height: 1.7;
         transition: border-color .2s, box-shadow .2s;
       }
       #batch-role-modal textarea:focus {
-        border-color: #3498db;
+        border-color: var(--ar-primary);
         outline: none;
-        box-shadow: 0 0 0 3px rgba(52,152,219,.18);
+        box-shadow: var(--ar-focus);
       }
 
       /* ── 輸入框 / 下拉 ── */
@@ -333,45 +336,53 @@
         width: 100%;
         min-width: 0;
         padding: 10px 12px;
-        border: 1.5px solid #b2bec3;
-        border-radius: 6px;
-        font-size: 14px;
+        border: 1.5px solid var(--ar-line-strong);
+        border-radius: var(--ar-radius);
+        font-size: 15px;
         line-height: 1.5;
-        color: #2d3748;
+        color: var(--ar-ink);
         background: #fff;
         transition: border-color .2s, box-shadow .2s;
       }
       #batch-role-modal input[type="text"]:focus,
       #batch-role-modal select:focus {
-        border-color: #3498db;
+        border-color: var(--ar-primary);
         outline: none;
-        box-shadow: 0 0 0 3px rgba(52,152,219,.18);
+        box-shadow: var(--ar-focus);
       }
 
-      /* ── 按鈕 ── */
+      /* ── 按鈕：與 core/10 的 .ar-btn 同一套外觀（膠囊、粗體、至少 44px 高） ── */
       #batch-role-modal .btn {
-        border: none;
-        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 44px;
+        border: 1px solid transparent;
+        border-radius: 999px;
         cursor: pointer;
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 700;
-        padding: 10px 22px;
+        padding: 9px 22px;
         line-height: 1.3;
-        transition: filter .15s, transform .1s;
-        letter-spacing: .01em;
+        transition: background-color .3s var(--ar-ease), border-color .3s var(--ar-ease), color .3s var(--ar-ease), box-shadow .3s var(--ar-ease);
+        letter-spacing: .04em;
       }
-      #batch-role-modal .btn:hover  { filter: brightness(1.08); }
-      #batch-role-modal .btn:active { transform: scale(.97); }
-      #batch-role-modal .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; filter: none; }
-      #batch-role-modal .btn-sm { padding: 7px 14px; font-size: 13px; }
-      #batch-role-modal .btn-primary   { background: #2980b9; color: #fff; }
-      #batch-role-modal .btn-success   { background: #27ae60; color: #fff; }
-      #batch-role-modal .btn-secondary { background: #dfe6e9; color: #2d3436; border: 1px solid #b2bec3; }
-      #batch-role-modal .btn-danger    { background: #e74c3c; color: #fff; }
+      #batch-role-modal .btn:focus-visible { outline: none; box-shadow: var(--ar-focus); }
+      #batch-role-modal .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+      #batch-role-modal .btn-sm { min-height: 36px; padding: 5px 16px; font-size: 15px; }
+      #batch-role-modal .btn-primary   { background: var(--ar-primary); color: #fff; }
+      #batch-role-modal .btn-primary:hover:not(:disabled) { background: var(--ar-primary-hover); }
+      #batch-role-modal .btn-success   { background: var(--ar-success); color: #fff; }
+      #batch-role-modal .btn-success:hover:not(:disabled) { background: var(--ar-success-text); }
+      #batch-role-modal .btn-secondary { background: #fff; color: var(--ar-ink); border-color: var(--ar-line-strong); }
+      #batch-role-modal .btn-secondary:hover:not(:disabled) { border-color: var(--ar-primary); color: var(--ar-primary-hover); background: var(--ar-primary-soft); }
+      #batch-role-modal .btn-danger    { background: var(--ar-danger); color: #fff; }
+      #batch-role-modal .btn-danger:hover:not(:disabled) { background: var(--ar-danger-text); }
 
       /* ── 說明文字 ── */
       #batch-role-modal .helper-text {
-        color: #4a5568;
+        color: var(--ar-text-2);
         font-size: 14px;
         line-height: 1.75;
         margin: 0 0 12px;
@@ -385,18 +396,18 @@
 
       /* ── 組織卡片 ── */
       .org-card {
-        border: 1px solid #d0d7de;
-        border-left: 5px solid #2980b9;
+        border: 1px solid var(--ar-line-strong);
+        border-left: 5px solid var(--ar-primary);
         border-radius: 10px;
         overflow: hidden;
         margin-bottom: 22px;
         background: #fff;
-        box-shadow: 0 3px 10px rgba(0,0,0,.07);
+        box-shadow: var(--ar-shadow-card);
       }
       .org-header {
         padding: 18px 22px;
-        background: linear-gradient(135deg, #f8fafc 0%, #eef2f7 100%);
-        border-bottom: 1px solid #d0d7de;
+        background: linear-gradient(135deg, var(--ar-bg-soft) 0%, var(--ar-bg-soft) 100%);
+        border-bottom: 1px solid var(--ar-line-strong);
       }
       .org-header-top {
         display: flex;
@@ -411,16 +422,16 @@
         align-items: center;
         gap: 10px;
         font-size: 18px;
-        font-weight: 800;
-        color: #1a2b3c;
+        font-weight: 700;
+        color: var(--ar-ink);
         letter-spacing: .01em;
       }
       .badge {
         border-radius: 999px;
-        background: #2980b9;
+        background: var(--ar-primary);
         color: #fff;
         padding: 3px 11px;
-        font-size: 12px;
+        font-size:13px;
         font-weight: 600;
       }
       .org-bulk-controls {
@@ -432,8 +443,8 @@
       .field-label {
         display: block;
         margin-bottom: 5px;
-        color: #4a5568;
-        font-size: 13px;
+        color: var(--ar-text-2);
+        font-size:14px;
         font-weight: 700;
       }
 
@@ -441,33 +452,33 @@
       .org-table { width: 100%; border-collapse: collapse; }
       .org-table th {
         padding: 13px 16px;
-        border-bottom: 2px solid #d0d7de;
-        color: #4a5568;
-        font-size: 13px;
+        border-bottom: 2px solid var(--ar-line-strong);
+        color: var(--ar-ink);
+        font-size: 15px;
         font-weight: 700;
-        background: #f7f9fc;
+        background: var(--ar-bg-beige);
         white-space: nowrap;
         text-align: left;
         letter-spacing: .02em;
       }
       .org-table td {
         padding: 13px 16px;
-        border-bottom: 1px solid #edf0f4;
+        border-bottom: 1px solid var(--ar-line);
         vertical-align: middle;
         text-align: left;
       }
       .org-table tr:last-child td { border-bottom: none; }
-      .org-table tbody tr:hover td { background: #f0f6ff; }
+      .org-table tbody tr:hover td { background: var(--ar-primary-soft); }
 
       /* ── 人員欄 ── */
       .person-name {
-        color: #1a2b3c;
-        font-weight: 800;
+        color: var(--ar-ink);
+        font-weight: 700;
         font-size: 15px;
       }
       .person-meta {
-        color: #6b7280;
-        font-size: 13px;
+        color: var(--ar-text-2);
+        font-size:14px;
         margin-top: 5px;
         line-height: 1.65;
       }
@@ -477,16 +488,16 @@
         display: inline-block;
         padding: 1px 8px;
         border-radius: 4px;
-        background: #eef2ff;
-        border: 1px solid #c7d2fe;
-        color: #3730a3;
+        background: var(--ar-info-bg);
+        border: 1px solid var(--ar-info-line);
+        color: var(--ar-info-text);
         font-weight: 700;
-        font-size: 13px;
+        font-size:14px;
       }
       .job-title-empty {
-        background: #f3f4f6;
-        border-color: #e5e7eb;
-        color: #9ca3af;
+        background: var(--ar-bg-soft);
+        border-color: var(--ar-line);
+        color: var(--ar-text-3);
         font-weight: 400;
       }
       .job-applied {
@@ -494,23 +505,23 @@
         margin-left: 6px;
         padding: 1px 7px;
         border-radius: 4px;
-        background: #dcfce7;
-        color: #166534;
-        font-size: 12px;
+        background: var(--ar-success-bg);
+        color: var(--ar-success-text);
+        font-size:13px;
         font-weight: 700;
       }
-      .job-applied-guess { background: #fef3c7; color: #92400e; }
+      .job-applied-guess { background: var(--ar-warning-bg); color: var(--ar-warning-text); }
 
       /* ── role_name 預覽 ── */
       .row-preview {
         display: inline-block;
-        background: #fffbeb;
-        border: 1.5px solid #f0c040;
+        background: var(--ar-warning-bg);
+        border: 1.5px solid var(--ar-warning);
         border-radius: 5px;
         padding: 5px 10px;
-        color: #7b4f00;
+        color: var(--ar-warning-text);
         font-family: Consolas, "Courier New", monospace;
-        font-size: 13px;
+        font-size:14px;
         font-weight: 700;
         white-space: nowrap;
         max-width: 220px;
@@ -522,33 +533,33 @@
       .holder-target   { display: flex; flex-direction: column; gap: 6px; }
       .holder-person {
         padding: 9px 12px;
-        border: 1.5px solid #e5e7eb;
+        border: 1.5px solid var(--ar-line);
         border-radius: 6px;
-        background: #f9fafb;
+        background: var(--ar-bg-soft);
         line-height: 1;
       }
       .hp-name {
         font-size: 14px;
         font-weight: 700;
-        color: #1a2b3c;
+        color: var(--ar-ink);
         line-height: 1.4;
         word-break: break-word;
       }
       .hp-code {
-        font-size: 12px;
-        color: #6b7280;
+        font-size:13px;
+        color: var(--ar-text-2);
         margin-top: 4px;
         font-weight: 400;
       }
       .hp-placeholder {
-        font-size: 13px;
-        color: #9ca3af;
+        font-size:14px;
+        color: var(--ar-text-3);
         font-weight: 400;
       }
       .holder-group-filter,
       .holder-group-select { width: 100%; }
-      .holder-hint  { color: #9ca3af; font-size: 12px; line-height: 1.5; }
-      .holder-lock  { display: inline-flex; align-items: center; gap: 6px; color: #374151; font-size: 13px; font-weight: 600; }
+      .holder-hint  { color: var(--ar-text-3); font-size:13px; line-height: 1.5; }
+      .holder-lock  { display: inline-flex; align-items: center; gap: 6px; color: var(--ar-text); font-size:14px; font-weight: 600; }
 
       /* ── 狀態提示條 ── */
       .status-box {
@@ -560,13 +571,13 @@
         line-height: 1.65;
         font-weight: 500;
       }
-      .status-success { display: block !important; background: #d1fae5; border: 1.5px solid #6ee7b7; color: #064e3b; }
-      .status-error   { display: block !important; background: #fee2e2; border: 1.5px solid #fca5a5; color: #7f1d1d; }
-      .status-info    { display: block !important; background: #e0f2fe; border: 1.5px solid #7dd3fc; color: #0c4a6e; }
+      .status-success { display: block !important; background: var(--ar-success-bg); border: 1.5px solid var(--ar-success-line); color: var(--ar-success-text); }
+      .status-error   { display: block !important; background: var(--ar-danger-bg); border: 1.5px solid var(--ar-danger-line); color: var(--ar-danger-text); }
+      .status-info    { display: block !important; background: var(--ar-info-bg); border: 1.5px solid var(--ar-info-line); color: var(--ar-info-text); }
 
       /* ── 新增人員列資訊 ── */
       .new-row-person-info {
-        font-size: 13px;
+        font-size:14px;
         margin-top: 5px;
         line-height: 1.5;
         font-weight: 600;
@@ -580,58 +591,58 @@
         width: 22px;
         height: 22px;
         border-radius: 50%;
-        font-size: 12px;
+        font-size:13px;
         font-weight: 700;
         vertical-align: middle;
         margin-right: 4px;
         transition: background .25s;
       }
-      .row-save-icon.rsi-saved { background: #10b981; color: #fff; }
-      .row-save-icon.rsi-dirty { background: #f59e0b; color: #fff; }
+      .row-save-icon.rsi-saved { background: var(--ar-success); color: #fff; }
+      .row-save-icon.rsi-dirty { background: var(--ar-warning); color: #fff; }
 
       /* ── 卡片儲存狀態文字 ── */
-      .card-save-status { font-size: 13px; font-weight: 600; }
+      .card-save-status { font-size:14px; font-weight: 600; }
 
       /* ── 已存在於 685 的人員列：黃底 + 左側粗邊，讓 HR 一眼看到「這不是新增」 ── */
       .org-table tr.row-existing td {
-        background: #fffbea;
+        background: var(--ar-warning-bg);
         box-shadow: inset 0 0 0 9999px rgba(245,158,11,.04);
       }
-      .org-table tr.row-existing:hover td { background: #fff4d6; }
+      .org-table tr.row-existing:hover td { background: var(--ar-warning-bg); }
       .org-table tr.row-existing td:first-child {
-        border-left: 5px solid #f59e0b;
+        border-left: 5px solid var(--ar-warning);
         padding-left: 11px;
       }
       /* 已綁定既有記錄（送出時會走更新）再加深一層，與「只是有既有角色」區隔 */
-      .org-table tr.row-existing.row-bound td:first-child { border-left-color: #d97706; }
+      .org-table tr.row-existing.row-bound td:first-child { border-left-color: var(--ar-warning); }
 
       .badge-exists {
         display: inline-block;
         margin-left: 8px;
         padding: 2px 9px;
         border-radius: 999px;
-        background: #f59e0b;
+        background: var(--ar-warning);
         color: #fff;
-        font-size: 12px;
+        font-size:13px;
         font-weight: 700;
         vertical-align: middle;
         white-space: nowrap;
       }
-      .badge-bound { background: #d97706; }
+      .badge-bound { background: var(--ar-warning); }
 
       .existing-picker { margin-top: 7px; }
       .existing-picker select {
         width: 100%;
         padding: 7px 10px !important;
-        border-color: #f0c040 !important;
-        background: #fffdf5 !important;
-        font-size: 13px !important;
+        border-color: var(--ar-warning) !important;
+        background: var(--ar-warning-bg) !important;
+        font-size:14px !important;
         font-weight: 600;
       }
       .existing-hint {
         margin-top: 4px;
-        color: #92400e;
-        font-size: 12px;
+        color: var(--ar-warning-text);
+        font-size:13px;
         line-height: 1.55;
         font-weight: 600;
       }
@@ -639,18 +650,18 @@
       /* ── 匯入摘要提示（既有人員數量）── */
       .status-warn {
         display: block !important;
-        background: #fef3c7;
-        border: 1.5px solid #f0c040;
-        color: #7c2d12;
+        background: var(--ar-warning-bg);
+        border: 1.5px solid var(--ar-warning);
+        color: var(--ar-warning-text);
       }
 
       /* ── 索引頁入口按鈕 ── */
       #btn-open-batch-role {
         margin-left: 16px;
-        background: #2980b9;
+        background: var(--ar-primary);
         color: #fff;
         border: none;
-        border-radius: 6px;
+        border-radius: 999px;
         padding: 0 22px;
         height: 48px;
         cursor: pointer;
@@ -658,7 +669,7 @@
         font-weight: 700;
         letter-spacing: .02em;
       }
-      #btn-open-batch-role:hover { background: #1e6fa5; }
+      #btn-open-batch-role:hover { background: var(--ar-primary-hover); }
 
       /* ── 手機版收合 ── */
       @media (max-width: 960px) {
@@ -692,7 +703,7 @@
             <textarea id="br-csvInput" placeholder="登入帳號,使用者名稱,title_level&#10;wangdm,王大明,課長&#10;linamy,林小美,次長"></textarea>
             <div class="toolbar" style="margin-top:12px;">
               <button class="btn btn-primary" id="br-btn-parse">解析 CSV 並載入組織</button>
-              <span style="color:#999;">或直接選擇檔案</span>
+              <span style="color:var(--ar-text-3);">或直接選擇檔案</span>
               <input type="file" id="br-csvFile" accept=".csv,.txt" />
             </div>
             <div id="br-parse-status" class="status-box status-info"></div>
@@ -704,15 +715,15 @@
               每張卡片代表一個部門。同仁兼任 N 個部門 → 出現在 N 張卡片各一列，可分別設定不同的
               <code>unit_name</code> 與 <code>title_level</code>；卡片上方可批次帶入，底下仍可逐列微調。
               <br>
-              <span style="display:inline-block;margin-top:6px;padding:4px 10px;background:#fffbea;border:1.5px solid #f0c040;border-radius:5px;">
-                <strong style="color:#92400e;">黃色列</strong>＝這個人在角色定義表已經有記錄。
+              <span style="display:inline-block;margin-top:6px;padding:4px 10px;background:var(--ar-warning-bg);border:1.5px solid var(--ar-warning);border-radius:5px;">
+                <strong style="color:var(--ar-warning-text);">黃色列</strong>＝這個人在角色定義表已經有記錄。
                 預設仍是「建立為新角色」；若要改既有的，請在該列下拉選<strong>「更新既有：⋯」</strong>，
                 欄位會自動帶入原值供修改，儲存時走更新、不會重複建立。
               </span>
             </p>
             <div id="br-groups-container"></div>
 
-            <div style="margin-top:24px; padding-top:16px; border-top:1px solid #eee; text-align:right;">
+            <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--ar-line); text-align:right;">
               <button class="btn btn-secondary" id="br-btn-close">關閉</button>
               <button class="btn btn-success" id="br-btn-submit">建立角色記錄</button>
             </div>
@@ -1308,7 +1319,7 @@
                 <span class="badge">${group.users.length} 人</span>
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span class="card-save-status" id="card-status-${gIdx}" style="font-size:12px;"></span>
+                <span class="card-save-status" id="card-status-${gIdx}" style="font-size:13px;"></span>
                 <button class="btn btn-success btn-sm br-save-card" data-gidx="${gIdx}" type="button">✓ 建立此組</button>
                 <button class="btn btn-primary btn-sm br-add-person" data-gidx="${gIdx}" type="button">＋ 新增人員</button>
               </div>
@@ -1535,7 +1546,7 @@
         hintEl.innerHTML =
           `儲存時會<strong>更新</strong>「${_esc(bound.roleName || bound.roleId)}」這筆記錄，不會新增。` +
           (bound.holderCount > 1
-            ? `<br><span style="color:#b91c1c;">注意：這筆原本有 ${bound.holderCount} 位簽核者，更新後只會保留這一位。</span>`
+            ? `<br><span style="color:var(--ar-danger-text);">注意：這筆原本有 ${bound.holderCount} 位簽核者，更新後只會保留這一位。</span>`
             : '');
       }
     } else {
@@ -1666,7 +1677,7 @@
       const alt = activeSameName(_userDirectory, byCodeUser.name, byCodeUser.code);
       if (tr) tr.dataset.code = '';
       if (infoDiv) {
-        infoDiv.style.color = '#e74c3c';
+        infoDiv.style.color = 'var(--ar-danger-text)';
         infoDiv.textContent =
           `${byCodeUser.name}（${byCodeUser.code}）已停用，不能設為簽核者` +
           (alt ? `；請改用「${alt.code}」` : '');
@@ -1680,7 +1691,7 @@
     if (user) {
       if (tr) tr.dataset.code = user.code;
       if (infoDiv) {
-        infoDiv.style.color = '#27ae60';
+        infoDiv.style.color = 'var(--ar-success-text)';
         infoDiv.textContent = `✓ ${user.name}（${user.code}）`;
       }
       if (holderPersonEl) {
@@ -1693,7 +1704,7 @@
     } else {
       if (tr) tr.dataset.code = '';
       if (infoDiv) {
-        infoDiv.style.color = '#e74c3c';
+        infoDiv.style.color = 'var(--ar-danger-text)';
         // 同名有多個在職帳號、或只剩停用帳號時，resolveUserByName 會給出具體原因
         infoDiv.textContent = named?.error || '找不到使用者，請從建議清單選取';
       }
@@ -2204,7 +2215,7 @@
     if (statusEl) {
       if (savedCount === total && total > 0 && dirtyCount === 0) {
         statusEl.textContent = `✓ ${total}/${total} 已建立`;
-        statusEl.style.color = '#27ae60';
+        statusEl.style.color = 'var(--ar-success-text)';
       } else if (savedCount > 0) {
         const parts = [];
         if (boundCount > 0)             parts.push(`${boundCount} 筆既有（會更新）`);
@@ -2212,7 +2223,7 @@
         if (dirtyCount > 0)             parts.push(`${dirtyCount} 筆待更新`);
         if (newCount > 0)               parts.push(`${newCount} 筆未建立`);
         statusEl.textContent = parts.join('・');
-        statusEl.style.color = '#e67e22';
+        statusEl.style.color = 'var(--ar-warning-text)';
       } else {
         statusEl.textContent = '';
       }
@@ -2250,7 +2261,7 @@
     const dirtyRows = allRows.filter((tr) => tr.dataset.recordId && tr.dataset.dirty === 'true');
 
     if (!newRows.length && !dirtyRows.length) {
-      if (statusEl) { statusEl.textContent = '無變更'; statusEl.style.color = '#999'; }
+      if (statusEl) { statusEl.textContent = '無變更'; statusEl.style.color = 'var(--ar-text-3)'; }
       return;
     }
 
@@ -2465,9 +2476,9 @@
         .map(
           (s) =>
             `<tr>
-              <td style="padding:5px 8px;border:1px solid #ddd;text-align:left">${s.name}</td>
-              <td style="padding:5px 8px;border:1px solid #ddd;text-align:left">${s.type}</td>
-              <td style="padding:5px 8px;border:1px solid #ddd;text-align:left">${s.reason}</td>
+              <td style="padding:5px 8px;border:1px solid var(--ar-line-strong);text-align:left">${s.name}</td>
+              <td style="padding:5px 8px;border:1px solid var(--ar-line-strong);text-align:left">${s.type}</td>
+              <td style="padding:5px 8px;border:1px solid var(--ar-line-strong);text-align:left">${s.reason}</td>
             </tr>`,
         )
         .join('');
@@ -2484,12 +2495,12 @@
             html: `
               <p style="margin-bottom:8px">以下資料已略過，請人工確認並處理：</p>
               <div style="max-height:320px;overflow-y:auto">
-                <table style="width:100%;border-collapse:collapse;font-size:13px">
+                <table style="width:100%;border-collapse:collapse;font-size:14px">
                   <thead>
-                    <tr style="background:#f5f5f5">
-                      <th style="padding:6px 8px;border:1px solid #ddd;text-align:left">角色名稱</th>
-                      <th style="padding:6px 8px;border:1px solid #ddd;text-align:left">類型</th>
-                      <th style="padding:6px 8px;border:1px solid #ddd;text-align:left">原因</th>
+                    <tr style="background:var(--ar-bg-soft)">
+                      <th style="padding:6px 8px;border:1px solid var(--ar-line-strong);text-align:left">角色名稱</th>
+                      <th style="padding:6px 8px;border:1px solid var(--ar-line-strong);text-align:left">類型</th>
+                      <th style="padding:6px 8px;border:1px solid var(--ar-line-strong);text-align:left">原因</th>
                     </tr>
                   </thead>
                   <tbody>${tableRows}</tbody>

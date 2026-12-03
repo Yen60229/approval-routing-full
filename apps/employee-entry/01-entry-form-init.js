@@ -10,12 +10,15 @@
  * 【依賴】
  *   - core/01-config.js（Config）
  *   - core/04-utils.js（Utils）
+ *   - core/10-ui-theme.js（.ar-picker* 下拉樣式，與 core/07 同一套外觀）
  *
  * 【變更履歷】
  *   2026-04-18  Jimmy/Claude  初版建立
  *   2026-06-02  Jimmy/Claude  與 role-definition 下一關下拉同步：選項依 role_name 開頭
  *                              （unit_name 單位）分組排序；下拉識別改以 role_name 為準
  *                              （role_id 僅作寫入用），同名角色不論存哪個 role_id 都能正確顯示
+ *   2026-12-03  Jimmy/Claude  UI 改版：下拉改用 core/10 的 .ar-picker* 樣式（與 685 下一關下拉同外觀），
+ *                              輸入框 44px／16px 字，滑過與選中改用 class 切換
  */
 (() => {
   'use strict';
@@ -32,6 +35,11 @@
   const CONTAINER_ID = 'ar-entry-role-container';
 
   const UNGROUPED_LABEL = '（未分類）';
+
+  const CONFIG = Object.freeze({
+    PICKER_MIN_WIDTH: 320, // 輸入框與清單最小寬度（px）；角色名稱常是「單位＋職稱」，太窄會折行
+    PANEL_MAX_HEIGHT: 280, // 清單最大高度（px），超過就捲動
+  });
 
   /** 隱藏代碼欄位 */
   const hideCodeFields = () => {
@@ -87,15 +95,18 @@
   const buildDropdownUI = (roles, nameById, currentValue) => {
     const container = document.createElement('div');
     container.id = CONTAINER_ID;
-    container.style.cssText = 'padding: 8px 0;';
+    // 外觀在 core/10 的 .ar-picker*（與 core/07 的可搜尋下拉同一套）
+    container.className = 'ar-picker';
+    container.style.padding = '8px 0';
 
     const label = document.createElement('label');
-    label.textContent = '起點角色：';
-    label.style.cssText = 'font-weight: bold; font-size: 14px; display: block; margin-bottom: 6px;';
+    label.textContent = '起點角色';
+    label.htmlFor = DROPDOWN_ID;
+    label.className = 'ar-picker__label';
 
     // input + 浮動清單的外層（position:relative 讓清單能絕對定位）
     const wrapper = document.createElement('div');
-    wrapper.style.cssText = 'position: relative; display: inline-block;';
+    wrapper.className = 'ar-picker__wrap';
 
     // 搜尋輸入框
     const input = document.createElement('input');
@@ -103,9 +114,8 @@
     input.id = DROPDOWN_ID;
     input.placeholder = '輸入角色名稱搜尋…';
     input.autocomplete = 'off';
-    input.style.cssText =
-      'font-size: 14px; padding: 6px 12px; min-width: 280px; ' +
-      'border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;';
+    input.className = 'ar-picker__input';
+    input.style.minWidth = `${CONFIG.PICKER_MIN_WIDTH}px`;
 
     // 初始顯示目前選中的角色名稱（以 role_name 為準，即使存的 role_id 已被去重也找得到）
     const currentName = nameById.get(currentValue) || '';
@@ -113,11 +123,10 @@
 
     // 浮動選項清單
     const panel = document.createElement('div');
-    panel.style.cssText =
-      'position: absolute; top: calc(100% + 2px); left: 0; min-width: 280px; ' +
-      'max-height: 240px; overflow-y: auto; background: #fff; ' +
-      'border: 1px solid #ccc; border-radius: 4px; ' +
-      'box-shadow: 0 4px 12px rgba(0,0,0,.12); z-index: 9999; display: none;';
+    panel.className = 'ar-picker__panel';
+    panel.style.minWidth = `${CONFIG.PICKER_MIN_WIDTH}px`;
+    panel.style.maxHeight = `${CONFIG.PANEL_MAX_HEIGHT}px`;
+    panel.style.display = 'none';
 
     // 以 role_name 為選取識別（role_id 僅在寫入 entry_role_id 時使用）
     let selectedName = currentName;
@@ -133,7 +142,7 @@
       if (filtered.length === 0) {
         const empty = document.createElement('div');
         empty.textContent = '找不到符合的角色';
-        empty.style.cssText = 'padding: 10px 12px; color: #999; font-size: 14px;';
+        empty.className = 'ar-picker__empty';
         panel.appendChild(empty);
         return;
       }
@@ -146,22 +155,17 @@
           currentUnit = role.unitName;
           const header = document.createElement('div');
           header.textContent = currentUnit;
-          header.style.cssText =
-            'padding: 6px 12px; font-size: 12px; font-weight: 700; color: #555; ' +
-            'background: #f5f5f5; position: sticky; top: 0; z-index: 1;';
+          header.className = 'ar-picker__group';
           panel.appendChild(header);
         }
 
         const item = document.createElement('div');
         item.textContent = role.roleName;
-        item.style.cssText =
-          'padding: 8px 12px 8px 20px; font-size: 14px; cursor: pointer; ' +
-          (role.roleName === selectedName ? 'background:#e0e7ff; font-weight:600;' : '');
+        item.className = 'ar-picker__opt';
+        item.classList.toggle('is-selected', role.roleName === selectedName);
 
-        item.addEventListener('mouseenter', () => { item.style.background = '#f0f4ff'; });
-        item.addEventListener('mouseleave', () => {
-          item.style.background = role.roleName === selectedName ? '#e0e7ff' : '';
-        });
+        item.addEventListener('mouseenter', () => item.classList.add('is-active'));
+        item.addEventListener('mouseleave', () => item.classList.remove('is-active'));
 
         // mousedown 優先於 blur，用 preventDefault 確保 blur 之前完成選取
         item.addEventListener('mousedown', (e) => {

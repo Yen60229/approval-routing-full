@@ -10,11 +10,14 @@
  *   - core/01-config.js（Config）
  *   - core/04-utils.js（Utils.safeHandler）
  *   - apps/role-definition/04-chain-preview.js（渲染鏈預覽至 slot）
+ *   - core/10-ui-theme.js（.ar-detail* 卡片樣式、.ar-tag、.ar-btn）
  *
  * 【變更履歷】
  *   2026-04-18  Jimmy/Claude  初版建立
  *   2026-04-19  Jimmy/Claude  終點角色隱藏鏈預覽；加入 CONFIG.CARD_MIN_WIDTH；加 box-shadow 對比灰底
  *   2026-04-19  Jimmy/Claude  改為 mountNativeUserField：將原生 holder_user DOM 移入卡片，保留原生 popup
+ *   2026-12-03  Jimmy/Claude  UI 改版：卡片改用共用樣式（上緣主色條、米色標題列、膠囊編輯鈕），
+ *                              狀態改用標籤、拿掉 emoji；群組成員改成可點的膠囊；名稱類文字先跳脫再顯示
  */
 (() => {
   'use strict';
@@ -46,19 +49,25 @@
     ALL_FIELDS.forEach((code) => kintone.app.record.setFieldShown(code, false));
   };
 
+  const esc = (s) => String(s ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
   const row = (label, valueHtml) => `
-    <div style="display:flex;align-items:flex-start;padding:14px 0;border-bottom:1px solid #ebebeb;">
-      <div style="width:130px;font-size:16px;color:#555;font-weight:600;flex-shrink:0;padding-top:1px;">${label}</div>
-      <div style="font-size:17px;color:#1a1a1a;line-height:1.6;">${valueHtml}</div>
+    <div class="ar-detail__row">
+      <div class="ar-detail__label">${label}</div>
+      <div class="ar-detail__value">${valueHtml}</div>
     </div>`;
 
+  // 「是」用綠色標籤，「否」用灰色標籤；文字本身就說清楚，不靠顏色或符號辨識
   const badge = (on, labelOn, labelOff) =>
     on
-      ? `<span style="background:#e6f4ea;color:#137333;padding:5px 18px;border-radius:14px;font-size:15px;font-weight:700;">✅ ${labelOn}</span>`
-      : `<span style="background:#f1f3f4;color:#80868b;padding:5px 18px;border-radius:14px;font-size:15px;">— ${labelOff}</span>`;
+      ? `<span class="ar-tag ar-tag--success ar-tag--lg">${labelOn}</span>`
+      : `<span class="ar-tag ar-tag--lg">${labelOff}</span>`;
 
-  const sectionTitle = (text) =>
-    `<div style="font-size:13px;font-weight:700;color:#999;letter-spacing:1.5px;padding:22px 0 2px;border-top:2px solid #f4f4f4;margin-top:4px;">${text}</div>`;
+  const sectionTitle = (text) => `<div class="ar-detail__section">${text}</div>`;
+
+  const UNSET_HTML = '<span class="ar-detail__muted">（未設定）</span>';
 
   const fetchGroupMembersMap = async (groups) => {
     const map = {};
@@ -97,7 +106,7 @@
     );
 
     // 簽核者 chip
-    let holderHtml = '<span style="color:#bbb;">（未設定）</span>';
+    let holderHtml = UNSET_HTML;
     if (isGroup) {
       const arr = record[F.HOLDER_GROUP].value ?? [];
       if (arr.length) {
@@ -105,34 +114,22 @@
           .map((g) => {
             const members = groupMembersMap[g.code] || [];
 
-            // 將成員轉化為可點擊的連結「Chip」
+            // 成員做成可點的膠囊，點了開該同仁的個人資料（hover 樣式在 core/10 的 .ar-member）
             const membersHtml = members.length
               ? members
-                  .map(
-                    (m) => `
-                <a href="/users/${m.code}"
-                   target="_blank"
-                   title="點擊查看 ${m.name} 的個人資料"
-                   style="color: #1a73e8; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; border: 1px solid transparent; transition: all 0.2s;"
-                   onmouseover="this.style.background='#f1f3f4'; this.style.borderColor='#dcdfe6';"
-                   onmouseout="this.style.background='transparent'; this.style.borderColor='transparent';">
-                  <span style="font-size: 14px; font-weight: 500;">${m.name}</span>
-                </a>
-              `,
-                  )
-                  .join('') // 這裡不用間隔符號，改用 Flex 容器的 gap
-              : '<span style="color:#999; font-size: 14px; padding-left: 8px;">（此群組暫無成員）</span>';
+                  .map((m) => `
+                <a class="ar-member" href="/users/${encodeURIComponent(m.code)}" target="_blank" rel="noopener"
+                   title="查看 ${esc(m.name)} 的個人資料">${esc(m.name)}</a>`)
+                  .join('')
+              : '<span class="ar-detail__muted" style="font-size:15px;">（這個群組目前沒有成員）</span>';
 
             return `
-            <div style="display: flex; align-items: center; flex-wrap: wrap; margin-bottom: 12px; gap: 8px;">
-              <div style="display:inline-flex;align-items:center;gap:5px;background:#e8f0fe;border:1px solid #c5d3f0;border-radius:6px;padding:4px 12px;font-size:15px;flex-shrink:0;">
-                <img src="https://static.cybozu.com/contents/k/image/argo/form/userselect/group16.png" width="15" height="15">
-                <span style="font-weight:600;color:#1967d2;">${g.name}</span>
-              </div>
-
-              <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">
-                ${membersHtml}
-              </div>
+            <div class="ar-group">
+              <span class="ar-tag ar-tag--info ar-tag--lg" style="flex-shrink:0;">
+                <img src="https://static.cybozu.com/contents/k/image/argo/form/userselect/group16.png" width="15" height="15" alt="">
+                ${esc(g.name)}
+              </span>
+              ${membersHtml}
             </div>`;
           })
           .join('');
@@ -142,7 +139,7 @@
       // 有值：用 slot 讓 mountNativeUserField() 把原生欄位移入；無值：顯示提示文字
       holderHtml = arr.length
         ? `<span id="ar-holder-user-native" style="display:inline-block;"></span>`
-        : '<span style="color:#bbb;">（未設定）</span>';
+        : UNSET_HTML;
     }
 
     const editUrl = `/k/${kintone.app.getId()}/show#record=${kintone.app.record.getId()}&mode=edit`;
@@ -154,32 +151,29 @@
           <div id="ar-chain-preview-slot" style="min-height:60px;padding:4px 0 8px;"></div>`;
 
     return `
-      <div style="font-family:'Noto Sans TC',Arial,sans-serif;min-width:${CONFIG.CARD_MIN_WIDTH};margin:8px 0 28px;border-radius:12px;box-shadow:0 2px 16px rgba(0,0,0,0.13);">
+      <div class="ar-detail" style="min-width:${CONFIG.CARD_MIN_WIDTH};">
 
-        <!-- 標題列 -->
-        <div style="background:linear-gradient(135deg,#1a73e8 0%,#0d5bba 100%);border-radius:12px 12px 0 0;padding:22px 28px;display:flex;justify-content:space-between;align-items:center;">
+        <!-- 標題列：關卡名稱＋角色代碼，右邊是編輯鈕 -->
+        <div class="ar-detail__head">
           <div>
-            <div style="color:#fff;font-size:24px;font-weight:700;letter-spacing:0.5px;">${roleName}</div>
-            <div style="color:rgba(255,255,255,0.65);font-size:13px;margin-top:5px;letter-spacing:1px;">${roleId}</div>
+            <div class="ar-detail__title">${esc(roleName)}</div>
+            ${roleId ? `<div class="ar-detail__sub">角色代碼 <span class="ar-code">${esc(roleId)}</span></div>` : ''}
           </div>
-          <a href="${editUrl}"
-             style="display:inline-block;background:#fff;color:#1a73e8;border-radius:8px;padding:12px 26px;font-size:16px;font-weight:700;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,0.18);letter-spacing:0.5px;">
-            ✏️&nbsp;編輯
-          </a>
+          <a class="ar-btn ar-btn--primary" href="${editUrl}">編輯</a>
         </div>
 
         <!-- 內容區 -->
-        <div style="background:#fff;border:1px solid #d0d0d0;border-top:none;border-radius:0 0 12px 12px;padding:0 28px 24px;">
+        <div class="ar-detail__body">
 
           ${sectionTitle('簽核者設定')}
           ${row(
             '簽核者類型',
-            `<span style="background:${isGroup ? '#e8f0fe' : '#fce8e6'};color:${isGroup ? '#1967d2' : '#c5221f'};padding:4px 16px;border-radius:14px;font-size:15px;font-weight:600;">
-              ${holderType || '—'}
-            </span>`,
+            holderType
+              ? `<span class="ar-tag ar-tag--lg ${isGroup ? 'ar-tag--info' : 'ar-tag--primary'}">${esc(holderType)}</span>`
+              : UNSET_HTML,
           )}
           ${row('簽核者', holderHtml)}
-          ${row('簽核模式', `<span style="font-size:16px;">${signingMode}</span>`)}
+          ${row('簽核模式', esc(signingMode))}
 
           ${sectionTitle('狀態')}
           ${row('是否終點', badge(isEnd, '是終點', '非終點'))}
@@ -264,9 +258,7 @@
       if (isGroup && groupArr.length > 0) {
         // [UX優化] 避免 API 延遲導致畫面空白，先顯示骨架或提示
         spaceEl.innerHTML = `
-          <div style="font-family:'Noto Sans TC',Arial;padding:20px;color:#888;font-size:15px;text-align:center;">
-            載入群組成員資料中...
-          </div>`;
+          <div class="ar-ui ar-empty">載入群組成員資料中…</div>`;
 
         groupMembersMap = await fetchGroupMembersMap(groupArr);
       }

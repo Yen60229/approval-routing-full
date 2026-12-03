@@ -12,11 +12,14 @@
  *   - core/07-role-picker.js（RolePicker：可搜尋下拉，這裡拿來搜人不是搜角色，
  *     純 DOM 元件不認欄位，見 core/07 檔頭說明）
  *   - core/08-directory.js（Directory.fetchAllUsers：全公司使用者清單）
+ *   - core/10-ui-theme.js（.ar-tl、.ar-intro 等共用樣式）
  *
  * 【變更履歷】
  *   2026-04-18  Jimmy/Claude  初版建立
  *   2026-09-01  Jimmy/Claude  輸入框改成可搜尋下拉：打姓名或帳號的部分字元就能從清單點選，
  *                              不必自己記住並打對完整的登入帳號
+ *   2026-12-03  Jimmy/Claude  UI 改版：選人視窗加寬到 720px，並替搜尋清單留出高度，
+ *                              清單不再被視窗擠成一小條要捲動；結果改用共用的步驟樣式
  */
 (() => {
   'use strict';
@@ -30,40 +33,49 @@
   const { create: createPicker } = window.ApprovalRouting.RolePicker;
   const { fetchAllUsers } = window.ApprovalRouting.Directory;
 
+  const CONFIG = Object.freeze({
+    PICK_WIDTH:        720,   // 選人視窗寬度
+    LIST_MAX_HEIGHT:   320,   // 搜尋清單最多多高（px）
+    // 清單是浮在輸入框下方的，視窗內容區要先留出這麼高，清單才不會被視窗裁掉、擠成一小條
+    PICK_SLOT_HEIGHT:  390,
+    RESULT_WIDTH:      680,
+  });
+
+  const esc = (s) => String(s ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 
   // -------------------------------------------------------------------
   // 模擬結果渲染
   // -------------------------------------------------------------------
 
   const renderChainResult = (chain) => {
-    if (chain.length === 0) return '<div style="color:#999;">（這個人沒有任何簽核關卡）</div>';
+    if (chain.length === 0) return '<div class="ar-empty">這個人沒有任何簽核關卡</div>';
 
-    return chain.map((step) => {
+    const items = chain.map((step) => {
       // 子表格列格式 { value: { 欄位代碼: { type, value } } }（2026-09-01 assembleChainStep 改版，
       // 見 core/03-chain-builder.js）；adapter 一直是照這個格式讀的，這裡原本沒跟著改
       const row      = step.value;
       const stepNo   = row[CF.STEP_NO].value;
       const roleName = row[CF.STEP_NAME].value;
       const roleId   = row[CF.ROLE_ID].value;
-      const signers  = row[CF.EXPECTED_SIGNERS].value.map((u) => u.code).join('、') || '（未設定）';
+      const signers  = row[CF.EXPECTED_SIGNERS].value.map((u) => esc(u.code)).join('、');
+      const isEnd    = Number(stepNo) === chain.length;
 
       return `
-        <div style="display:flex; align-items:flex-start; margin-bottom:12px;">
-          <div style="min-width:32px; height:32px; background:#2196f3; color:#fff; border-radius:50%;
-                      display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:14px; flex-shrink:0;">
-            ${stepNo}
+        <li class="ar-tl__item${isEnd ? ' ar-tl__item--end' : ''}">
+          <div class="ar-tl__no">${esc(stepNo)}</div>
+          <div class="ar-tl__body">
+            <div class="ar-tl__name">${esc(roleName)}
+              ${isEnd ? '<span class="ar-tag ar-tag--success" style="margin-left:6px;">終點</span>' : ''}</div>
+            <div class="ar-tl__sub">簽核者：${signers || '<span class="ar-text-danger">沒有指定簽核者</span>'}</div>
+            <div class="ar-tl__sub">角色代碼 <span class="ar-code">${esc(roleId)}</span></div>
           </div>
-          <div style="margin-left:12px; background:#f5f5f5; border-radius:6px; padding:8px 14px; flex:1;">
-            <div style="font-weight:bold; font-size:15px;">${roleName}</div>
-            <div style="font-size:12px; color:#999; margin-top:2px;">${roleId}</div>
-            <div style="font-size:13px; color:#555; margin-top:4px;">簽核者：${signers}</div>
-          </div>
-        </div>
-        ${stepNo < chain.length
-          ? '<div style="margin-left:15px; color:#bbb; font-size:18px; margin-bottom:4px;">↓</div>'
-          : '<div style="margin-left:10px; margin-top:4px; font-size:12px; color:#4caf50; font-weight:bold;">✅ 終點</div>'}
-      `;
+        </li>`;
     }).join('');
+
+    return `<ol class="ar-tl">${items}</ol>`;
   };
 
   // -------------------------------------------------------------------
@@ -83,12 +95,10 @@
     const { isConfirmed } = await Swal.fire({
       title: '簽核流程模擬器',
       html: `
-        <div style="text-align:left; margin-bottom:8px; font-size:14px; color:#555;">
-          輸入姓名或帳號的部分字，選一個人看看他送出申請後會經過哪些關卡。
-        </div>
-        <div id="ar-sim-picker-slot"></div>
+        <p class="ar-intro">輸入姓名或帳號的部分字，選一個人看看他送出申請後會經過哪些關卡。</p>
+        <div id="ar-sim-picker-slot" style="min-height:${CONFIG.PICK_SLOT_HEIGHT}px;"></div>
       `,
-      width: 480,
+      width: CONFIG.PICK_WIDTH,
       showCancelButton: true,
       confirmButtonText: '模擬',
       cancelButtonText: '取消',
@@ -99,7 +109,9 @@
           placeholder: '輸入姓名或帳號…',
           emptyText: '找不到符合的人員',
           ungroupedLabel: '在職人員',
-          minWidth: 400,
+          minWidth: 0,
+          fluid: true,
+          panelMaxHeight: CONFIG.LIST_MAX_HEIGHT,
           onSelect: (opt) => { picked = opt; },
         });
         slot.appendChild(picker.el);
@@ -134,11 +146,12 @@
     }
 
     await Swal.fire({
-      title: `${picked.name} 的簽核流程（共 ${chain.length} 關）`,
-      html: `<div style="text-align:left; max-height:420px; overflow-y:auto; padding:8px 4px;">
-               ${renderChainResult(chain)}
+      title: `${esc(picked.name)} 的簽核流程`,
+      html: `<div class="ar-report">
+               <div class="ar-meta">共 <strong>${chain.length}</strong> 關，由上往下依序簽核</div>
+               <div class="ar-scroll">${renderChainResult(chain)}</div>
              </div>`,
-      width: 600,
+      width: CONFIG.RESULT_WIDTH,
       confirmButtonText: '關閉',
     });
   };

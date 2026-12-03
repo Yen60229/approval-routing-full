@@ -38,6 +38,8 @@
  *                             （最常見是對 686 沒有編輯權限），並提示可重掃重跑
  *   2026-08-27  Jimmy/Claude  ② 區可勾選後批次指定要指向的角色（685 next_role_id／686
  *                             entry_role_id），附角色搜尋、迴圈偵測與終點旗標一併取消
+ *   2026-12-03  Jimmy/Claude  UI 改版：顏色改用 core/10-ui-theme.js 的色票（CSS 變數），12～13px 小字放大一階；
+ *                             按鈕、關閉鈕、分頁、視窗外框改用共用樣式
  */
 (() => {
   'use strict';
@@ -321,11 +323,11 @@
       title: '要指向哪一個角色？',
       html:
         `<input id="ar-pick-filter" placeholder="輸入角色名稱或代碼過濾…" autocomplete="off"
-           style="width:100%; box-sizing:border-box; padding:8px 10px; font-size:14px; font-family:inherit; border:1px solid #cbd5e1; border-radius:6px; margin-bottom:8px;">
+           style="width:100%; box-sizing:border-box; padding:8px 10px; font-size:14px; font-family:inherit; border:1px solid var(--ar-line-strong); border-radius:6px; margin-bottom:8px;">
          <select id="ar-pick-select" size="10" style="width:100%; font-size:14px; padding:4px; font-family:inherit;">
            ${optionHtml(options)}
          </select>
-         <div style="text-align:left; font-size:12px; color:#888; margin-top:6px;">
+         <div style="text-align:left; font-size:13px; color:var(--ar-text-3); margin-top:6px;">
            同一關若有多位簽核者（同名多筆），這裡挑的是其中一筆的代碼——鏈會走到那一筆。
          </div>`,
       width: '640px',
@@ -361,14 +363,14 @@
   // 報告 UI
   // ═══════════════════════════════════════════════════════════════════
 
-  const SECTION_CSS = 'border:1px solid #e5e7eb; border-radius:8px; margin-bottom:16px; overflow:hidden;';
+  const SECTION_CSS = 'border:1px solid var(--ar-line); border-radius:8px; margin-bottom:16px; overflow:hidden;';
   const SECTION_HEAD_CSS =
-    'padding:10px 14px; background:#f7f9fc; border-bottom:1px solid #e5e7eb; font-size:15px; font-weight:700;';
+    'padding:10px 14px; background:var(--ar-bg-soft); border-bottom:1px solid var(--ar-line); font-size:15px; font-weight:700;';
   const TABLE_CSS = 'width:100%; border-collapse:collapse; font-size:14px;';
-  const TH_CSS = 'padding:6px 10px; text-align:left; background:#fafafa; border-bottom:1px solid #eee; font-size:12px; color:#555; white-space:nowrap;';
-  const TD_CSS = 'padding:6px 10px; border-bottom:1px solid #f2f2f2; vertical-align:middle;';
-  const LINK_CSS = 'color:#2980b9; text-decoration:none;';
-  const CODE_CSS = 'font-family:monospace; font-size:13px;';
+  const TH_CSS = 'padding:6px 10px; text-align:left; background:var(--ar-bg-soft); border-bottom:1px solid var(--ar-line); font-size:13px; color:var(--ar-text-2); white-space:nowrap;';
+  const TD_CSS = 'padding:6px 10px; border-bottom:1px solid var(--ar-line); vertical-align:middle;';
+  const LINK_CSS = 'color:var(--ar-info-text); text-decoration:none;';
+  const CODE_CSS = 'font-family:monospace; font-size:14px;';
 
   const appLabel = (app) => (Number(app) === APP_ID.ROLE_DEFINITION ? '685 角色定義' : '686 員工起點');
 
@@ -384,29 +386,30 @@
     overlay.id = CONFIG.OVERLAY_ID;
     overlay.style.cssText =
       // 低於 SweetAlert2 的 1060，提示視窗才疊得上來
-      'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1050; display:flex; align-items:center; justify-content:center;';
+      'position:fixed; inset:0; background:rgba(29,28,26,.55); z-index:1050; display:flex; align-items:center; justify-content:center;';
 
     const panel = document.createElement('div');
     panel.style.cssText =
-      'background:#fff; border-radius:10px; width:min(1080px, 96vw); height:min(780px, 92vh); ' +
-      'display:flex; flex-direction:column; padding:18px 22px; box-shadow:0 8px 40px rgba(0,0,0,.25);';
+      'background:#fff; border-radius:20px; font-family:var(--ar-font); color:var(--ar-text); width:min(1080px, 96vw); height:min(780px, 92vh); ' +
+      'display:flex; flex-direction:column; padding:18px 22px; box-shadow:var(--ar-shadow-pop);';
+    panel.className = 'ar-tool-panel';
 
     const groupHtml = (g) => `
-      <div style="padding:12px 14px; border-bottom:1px solid #eee;">
+      <div style="padding:12px 14px; border-bottom:1px solid var(--ar-line);">
         <div style="font-size:14px; margin-bottom:6px; display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
           <input type="checkbox" data-group="${esc(g.current)}" ${g.conflict ? 'disabled title="補零後的代碼已存在，不能自動改"' : 'checked'}
             style="margin-right:6px;">
-          <code style="${CODE_CSS} background:#fff4e5; padding:2px 6px; border-radius:4px;">${esc(g.current)}</code>
-          <span style="color:#888; margin:0 6px;">→</span>
-          <code style="${CODE_CSS} background:#e8f5e9; padding:2px 6px; border-radius:4px;">${esc(g.standard)}</code>
-          <span style="color:#666; font-size:13px; margin-left:8px;">${esc(g.role.roleName || '（未命名）')}</span>
-          <span style="color:#888; font-size:12px; margin-left:8px;">共 ${g.targets.length} 處要改</span>
+          <code style="${CODE_CSS} background:var(--ar-warning-bg); padding:2px 6px; border-radius:4px;">${esc(g.current)}</code>
+          <span style="color:var(--ar-text-3); margin:0 6px;">→</span>
+          <code style="${CODE_CSS} background:var(--ar-success-bg); padding:2px 6px; border-radius:4px;">${esc(g.standard)}</code>
+          <span style="color:var(--ar-text-2); font-size:14px; margin-left:8px;">${esc(g.role.roleName || '（未命名）')}</span>
+          <span style="color:var(--ar-text-3); font-size:13px; margin-left:8px;">共 ${g.targets.length} 處要改</span>
           ${g.conflict ? `
-            <span style="color:#c0392b; font-weight:700; font-size:13px; margin-left:8px;">
+            <span style="color:var(--ar-danger-text); font-weight:700; font-size:14px; margin-left:8px;">
               ⚠ ${esc(g.standard)} 已經存在，不能直接改（會違反唯一值）
             </span>` : ''}
         </div>
-        <table style="${TABLE_CSS} border:1px solid #eee; border-radius:4px;">
+        <table style="${TABLE_CSS} border:1px solid var(--ar-line); border-radius:4px;">
           <thead><tr>
             <th style="${TH_CSS}">App</th>
             <th style="${TH_CSS}">欄位</th>
@@ -422,8 +425,8 @@
                 <td style="${TD_CSS}">
                   <a href="${recordUrl(t.app, t.recordId)}" target="_blank" style="${LINK_CSS}">#${esc(t.recordId)}</a>
                 </td>
-                <td style="${TD_CSS} color:#555;">${esc(t.label)}</td>
-                <td style="${TD_CSS} color:${t.active ? '#16a085' : '#999'}; white-space:nowrap;">
+                <td style="${TD_CSS} color:var(--ar-text-2);">${esc(t.label)}</td>
+                <td style="${TD_CSS} color:${t.active ? 'var(--ar-success-text)' : 'var(--ar-text-3)'}; white-space:nowrap;">
                   ${t.active ? '啟用中' : '已停用'}
                 </td>
               </tr>`).join('')}
@@ -452,64 +455,64 @@
                 <td style="${TD_CSS}">
                   <a href="${recordUrl(b.app, b.recordId)}" target="_blank" style="${LINK_CSS}">#${esc(b.recordId)}</a>
                 </td>
-                <td style="${TD_CSS} color:#555;">${esc(b.label)}</td>
+                <td style="${TD_CSS} color:var(--ar-text-2);">${esc(b.label)}</td>
                 <td style="${TD_CSS}"><code style="${CODE_CSS}">${esc(b.refId)}</code></td>
                 <td style="${TD_CSS}">
                   ${b.alt
-                    ? `<span style="color:#b7791f;">位數寫錯，實際是 <code style="${CODE_CSS}">${esc(b.alt)}</code></span>`
-                    : '<span style="color:#c0392b;">685 查無此代碼</span>'}
+                    ? `<span style="color:var(--ar-warning-text);">位數寫錯，實際是 <code style="${CODE_CSS}">${esc(b.alt)}</code></span>`
+                    : '<span style="color:var(--ar-danger-text);">685 查無此代碼</span>'}
                 </td>
               </tr>`).join('')}
           </tbody>
         </table>`
-      : '<div style="padding:16px; text-align:center; color:#999;">沒有指向不存在代碼的記錄</div>';
+      : '<div style="padding:16px; text-align:center; color:var(--ar-text-3);">沒有指向不存在代碼的記錄</div>';
 
     panel.innerHTML = `
       <div style="display:flex; align-items:center; margin-bottom:8px;">
-        <h2 style="font-size:18px; margin:0;">role_id 位數對照</h2>
-        <span style="font-size:13px; color:#666; margin-left:12px;">
+        <h2 class="ar-modal__title">role_id 位數對照</h2>
+        <span style="font-size:14px; color:var(--ar-text-2); margin-left:12px;">
           685 共 ${totalRoles} 筆 · 686 共 ${totalEntries} 筆 · 標準格式 ${ROLE_ID_PREFIX}${'0'.repeat(CONFIG.STD_WIDTH)}
         </span>
-        <button data-role="close" style="margin-left:auto; font-size:20px; border:none; background:none; cursor:pointer;">✕</button>
+        <button data-role="close" class="ar-modal-close" style="margin-left:auto;">✕</button>
       </div>
 
       <div style="flex:1; overflow-y:auto; padding-right:4px;">
         <div style="${SECTION_CSS}">
-          <div style="${SECTION_HEAD_CSS} background:#fff8e1; color:#92400e; display:flex; align-items:center; gap:12px;">
+          <div style="${SECTION_HEAD_CSS} background:var(--ar-warning-bg); color:var(--ar-warning-text); display:flex; align-items:center; gap:12px;">
             <span>① 位數不足的代碼（${groups.length} 個，共 ${fixCount} 處要改）</span>
             ${groups.length ? `
               <button data-role="copy"
-                style="margin-left:auto; font-size:13px; padding:5px 14px; background:#fff; border:1px solid #ccc; border-radius:4px; cursor:pointer;">
+                class="ar-btn ar-btn--secondary ar-btn--sm" style="margin-left:auto;">
                 複製清單（TSV）
               </button>` : ''}
           </div>
           ${groups.length ? `
-            <div style="padding:10px 14px; background:#fffdf5; border-bottom:1px solid #f0e6c8; font-size:13px; color:#92400e;">
+            <div style="padding:10px 14px; background:var(--ar-warning-bg); border-bottom:1px solid var(--ar-line); font-size:14px; color:var(--ar-warning-text);">
               同一個代碼底下的每一列都要一起改，只改其中一處會斷鏈。
               建議順序：<strong>先改引用（next_role_id／entry_role_id），最後改 685 的 role_id 本體</strong>——
               反過來改的話，中間那段時間鏈是斷的。
             </div>
             ${groups.map(groupHtml).join('')}`
-            : '<div style="padding:16px; text-align:center; color:#999;">沒有位數不足的代碼，格式已經一致</div>'}
+            : '<div style="padding:16px; text-align:center; color:var(--ar-text-3);">沒有位數不足的代碼，格式已經一致</div>'}
         </div>
 
         <div style="${SECTION_CSS}">
           <div style="${SECTION_HEAD_CSS} display:flex; align-items:center; gap:12px;">
             <span>② 指向不存在代碼的記錄（${broken.length} 筆）
-              <span style="font-weight:400; font-size:13px;">— 多半是位數寫錯造成的斷鏈</span></span>
+              <span style="font-weight:400; font-size:14px;">— 多半是位數寫錯造成的斷鏈</span></span>
             ${repairable.length ? `
               <button data-role="repair"
-                style="margin-left:auto; white-space:nowrap; font-size:13px; padding:5px 14px; background:#fff; border:1px solid #ccc; border-radius:4px; cursor:pointer;">
+                class="ar-btn ar-btn--secondary ar-btn--sm" style="margin-left:auto; white-space:nowrap;">
                 把位數寫錯的接回正確代碼（${repairable.length} 筆）
               </button>` : ''}
             ${broken.length ? `
               <button data-role="assign"
-                style="${repairable.length ? '' : 'margin-left:auto;'} white-space:nowrap; font-size:13px; padding:5px 14px; background:#3498db; color:#fff; border:none; border-radius:4px; cursor:pointer;">
+                class="ar-btn ar-btn--primary ar-btn--sm" style="${repairable.length ? '' : 'margin-left:auto;'} white-space:nowrap;">
                 <span data-role="assign-label">指定角色給勾選的記錄</span>
               </button>` : ''}
           </div>
           ${broken.length ? `
-            <div style="padding:8px 14px; background:#fafafa; border-bottom:1px solid #eee; font-size:13px; color:#555;">
+            <div style="padding:8px 14px; background:var(--ar-bg-soft); border-bottom:1px solid var(--ar-line); font-size:14px; color:var(--ar-text-2);">
               勾選後按「指定角色」，可以直接把這些記錄的
               <code style="${CODE_CSS}">next_role_id</code>／<code style="${CODE_CSS}">entry_role_id</code>
               改指到一個實際存在的角色。套用前會檢查是否造成迴圈。
@@ -519,12 +522,12 @@
       </div>
 
       ${groups.length ? `
-        <div style="border-top:1px solid #e5e7eb; padding:12px 0 0; margin-top:8px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-          <span data-role="picked-count" style="font-size:13px; color:#666;"></span>
-          <span style="font-size:12px; color:#999;">寫入順序：先改引用，最後才改代碼本體</span>
+        <div style="border-top:1px solid var(--ar-line); padding:12px 0 0; margin-top:8px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+          <span data-role="picked-count" style="font-size:14px; color:var(--ar-text-2);"></span>
+          <span style="font-size:13px; color:var(--ar-text-3);">寫入順序：先改引用，最後才改代碼本體</span>
           <span style="flex:1;"></span>
           <button data-role="fix"
-            style="font-size:14px; padding:9px 20px; background:#8e6ac2; color:#fff; border:none; border-radius:6px; cursor:pointer;">
+            class="ar-btn ar-btn--primary">
             批次補零
           </button>
         </div>` : ''}
@@ -567,20 +570,19 @@
         html:
           `<div style="text-align:left;">會依序寫入：<br>` +
           `① 685 <code>next_role_id</code> → ② 686 <code>entry_role_id</code> → ③ 685 <code>role_id</code></div>` +
-          `<div style="text-align:left; margin-top:8px; color:#b7791f;">` +
+          `<div style="text-align:left; margin-top:8px; color:var(--ar-warning-text);">` +
           `這三步之間會有<strong>幾秒鐘</strong>鏈是接不上的，請避開送單尖峰時段。` +
           `萬一中途失敗，重新掃描後再按一次即可補完。</div>` +
-          `<div style="text-align:left; margin-top:6px; font-size:13px; color:#666;">` +
+          `<div style="text-align:left; margin-top:6px; font-size:14px; color:var(--ar-text-2);">` +
           `會同時寫入 685 與 686（API 走登入者權限，與這支程式掛在哪個 App 無關），` +
           `請確認目前帳號對<strong>兩張表</strong>都有記錄編輯權。</div>` +
           `<div style="max-height:180px; overflow-y:auto; text-align:left; margin-top:10px;">` +
           sel.map((g) => `・<code>${esc(g.current)}</code> → <code>${esc(g.standard)}</code>` +
-            `　<span style="color:#888; font-size:12px;">${g.targets.length} 處</span>`).join('<br>') +
+            `　<span style="color:var(--ar-text-3); font-size:13px;">${g.targets.length} 處</span>`).join('<br>') +
           `</div>`,
         width: '640px',
         showCancelButton: true,
         confirmButtonText: '確定補零',
-        confirmButtonColor: '#8e6ac2',
         cancelButtonText: '取消',
         focusCancel: true,
       })).isConfirmed;
@@ -609,11 +611,11 @@
           title: '補零中斷',
           html:
             `<div style="text-align:left;">停在這一步：<strong>${esc(lastPhase)}</strong></div>` +
-            `<div style="text-align:left; margin-top:6px; color:#c0392b;">${esc(err.message || err)}</div>` +
+            `<div style="text-align:left; margin-top:6px; color:var(--ar-danger-text);">${esc(err.message || err)}</div>` +
             `<div style="text-align:left; margin-top:10px;">` +
             `已寫入的部分<strong>不會回滾</strong>，但這個順序是可以重跑的——` +
             `重新掃描後再按一次，工具會重新算出還沒改完的部分。</div>` +
-            `<div style="text-align:left; margin-top:6px; font-size:13px; color:#666;">` +
+            `<div style="text-align:left; margin-top:6px; font-size:14px; color:var(--ar-text-2);">` +
             `若停在「② 686 員工起點」，通常是這個帳號對 686 沒有記錄編輯權限，` +
             `請改用有權限的帳號再執行一次。</div>`,
           width: '640px',
@@ -679,8 +681,8 @@
         title: `把 ${items.length} 筆指向「${target?.roleName || targetRoleId}」？`,
         html:
           `<div style="text-align:left;">目標代碼 <code>${esc(targetRoleId)}</code>` +
-          `${target && !target.active ? '　<span style="color:#c0392b;">（這個角色目前是停用狀態）</span>' : ''}</div>` +
-          (endCount ? `<div style="text-align:left; margin-top:6px; color:#b7791f;">` +
+          `${target && !target.active ? '　<span style="color:var(--ar-danger-text);">（這個角色目前是停用狀態）</span>' : ''}</div>` +
+          (endCount ? `<div style="text-align:left; margin-top:6px; color:var(--ar-warning-text);">` +
             `其中 ${endCount} 筆原本標記為「鏈終點」，設定下一關後會一併取消終點標記` +
             `（否則兩者互相矛盾）。</div>` : '') +
           `<div style="max-height:200px; overflow-y:auto; text-align:left; margin-top:10px;">` +

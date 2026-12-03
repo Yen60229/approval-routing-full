@@ -28,6 +28,7 @@
  *   - core/01-config.js（Config）
  *   - core/02-api-client.js（ApiClient.ensureFresh）
  *   - core/04-utils.js（Utils）
+ *   - core/10-ui-theme.js（.ar-alert、.ar-choice 等共用樣式）
  *
  * 【kintone 平台事實（查證後記錄，全部影響本檔設計）】
  *   1. `assignee.type` 的 ONE 是「**指定**一人處理」不是「任一人」。任一人簽＝`ANY`、
@@ -56,6 +57,8 @@
  *                              兩者都補進 validateStatusPayload，PUT 前就擋下
  *   2026-10-29  Jimmy/Claude  簽核狀態的執行者改指定 next_approvers（下一關的人），
  *                              修正自迴圈時執行者停在同一個人身上
+ *   2026-12-03  Jimmy/Claude  UI 改版：確認視窗的警告改用提示框（紅／琥珀色條），
+ *                              選表單改成整張卡片都能點、選中有主色框；未啟用、需重新部署改用標籤
  */
 (() => {
   'use strict';
@@ -407,7 +410,8 @@
       Swal.close();
       await Swal.fire({
         icon: 'error', title: '產出的狀態圖沒通過檢查',
-        html: '這是程式的問題，請回報：<br><br>' + errs.map((e) => `• ${esc(e)}`).join('<br>'),
+        html: '<div class="ar-report"><p class="ar-intro">這是程式的問題，請回報：</p>' +
+          `<ul class="ar-list">${errs.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>`,
         confirmButtonText: '確定',
       });
       return;
@@ -422,21 +426,23 @@
       icon: 'question',
       title: `要為「${esc(formName)}」部署簽核流程嗎？`,
       html:
-        `<div style="text-align:left;font-size:15px">` +
-        `<b>${stateCount} 個狀態、${built.payload.actions.length} 條動作</b>` +
-        `（${STATE_ORDER.map(esc).join(' ／ ')}）<br>` +
-        `這份設定對每一張表單都相同，關卡有幾關都不影響。<br><br>` +
+        `<div class="ar-report">` +
+        `<div class="ar-section"><div class="ar-section__title">${stateCount} 個狀態、${built.payload.actions.length} 條動作</div>` +
+        `<div class="ar-note">${STATE_ORDER.map(esc).join(' ／ ')}</div>` +
+        `這份設定對每一張表單都相同，關卡有幾關都不影響。</div>` +
         (built.hasCancel ? '' :
-          `<span style="color:#b8860b">⚠️ 這筆路由沒有設定「可作廢群組」，所以<b>不會產生作廢動作</b>。<br>` +
+          `<div class="ar-alert ar-alert--warning" style="margin-bottom:12px;"><div>` +
+          `這筆路由沒有設定「可作廢群組」，所以<b>不會產生作廢動作</b>。<br>` +
           `kintone 規定 SECONDARY 動作必須指定可執行的人，而作廢不可逆、本來就該限定誰能按。<br>` +
-          `需要作廢功能的話，先回路由設定補上群組再部署。</span><br><br>`) +
+          `需要作廢功能的話，先回路由設定補上群組再部署。</div></div>`) +
         (legacy.length > 0
-          ? `<span style="color:#c00">⚠️ 這個 App 上還有舊版編號狀態：${legacy.map(esc).join('、')}。<br>` +
+          ? `<div class="ar-alert ar-alert--danger" style="margin-bottom:12px;"><div>` +
+            `這個 App 上還有舊版編號狀態：<b>${legacy.map(esc).join('、')}</b>。<br>` +
             `新模板不含這些狀態，部署等同要刪掉它們——只要還有一張單停在上面，kintone 會拒絕整份設定。<br>` +
-            `請先把那些單處理完或改狀態。</span><br><br>`
+            `請先把那些單處理完或改狀態。</div></div>`
           : '') +
-        `<span style="color:#666">按下「下載備份並繼續」會先把目前的流程設定存成 JSON 檔，` +
-        `再寫入<b>測試環境</b>。這一步還不會動到正式環境。</span></div>`,
+        `<p class="ar-intro" style="margin:0;">按下「下載備份並繼續」會先把目前的流程設定存成 JSON 檔，` +
+        `再寫入<b>測試環境</b>。這一步還不會動到正式環境。</p></div>`,
       showCancelButton: true,
       confirmButtonText: '下載備份並繼續',
       cancelButtonText: '取消',
@@ -537,22 +543,24 @@
       const hash = r[RTF.DEPLOYED_HASH]?.value || '';
       const stale = deployedAt && hash && hash !== currentHash(r);
       return `
-        <label style="display:block;padding:10px 12px;border:1px solid #ddd;border-radius:6px;margin-bottom:8px;cursor:pointer;text-align:left;font-size:15px">
-          <input type="radio" name="arRoute" value="${i}" style="margin-right:8px">
-          <b>${esc(r[RTF.FORM_NAME]?.value || '(未命名)')}</b>
-          <span style="color:#888">（App ${esc(r[RTF.FORM_APP_ID]?.value)}）</span>
-          ${active ? '' : '<span style="color:#c00">［未啟用］</span>'}
-          <br>
-          <span style="color:#666;font-size:13px;margin-left:24px">
-            ${steps} 段路由｜${deployedAt ? `已部署 ${esc(String(deployedAt).slice(0, 10))}` : '<span style="color:#c00">尚未部署</span>'}
-            ${stale ? '｜<span style="color:#c00">設定已改，需重新部署</span>' : ''}
-          </span>
+        <label class="ar-choice">
+          <input type="radio" name="arRoute" value="${i}">
+          <span class="ar-choice__title">${esc(r[RTF.FORM_NAME]?.value || '(未命名)')}</span>
+          <span class="ar-note">（App ${esc(r[RTF.FORM_APP_ID]?.value)}）</span>
+          ${active ? '' : '<span class="ar-tag ar-tag--danger">未啟用</span>'}
+          <div class="ar-choice__meta">
+            <span>${steps} 段路由</span>
+            ${deployedAt
+              ? `<span class="ar-tag ar-tag--success">已部署 ${esc(String(deployedAt).slice(0, 10))}</span>`
+              : '<span class="ar-tag ar-tag--warning">尚未部署</span>'}
+            ${stale ? '<span class="ar-tag ar-tag--danger">設定已改，需重新部署</span>' : ''}
+          </div>
         </label>`;
     }).join('');
 
     const res = await Swal.fire({
       title: '要為哪一張表單部署流程設定？',
-      html: `<div style="max-height:420px;overflow:auto">${rows}</div>`,
+      html: `<div class="ar-scroll">${rows}</div>`,
       showCancelButton: true,
       confirmButtonText: '下一步',
       cancelButtonText: '取消',

@@ -23,6 +23,8 @@
  *
  * 【變更履歷】
  *   2026-08-19  Jimmy/Claude  初版建立
+ *   2026-12-03  Jimmy/Claude  UI 改版：顏色改用 core/10-ui-theme.js 的色票（CSS 變數），12～13px 小字放大一階；
+ *                             按鈕、關閉鈕、分頁、視窗外框改用共用樣式
  */
 (() => {
   'use strict';
@@ -183,13 +185,13 @@
     input.placeholder = `輸入關鍵字搜尋角色…（共 ${groups.length} 個）`;
     input.style.cssText =
       'font-size:14px; padding:8px 10px; min-width:320px; box-sizing:border-box; ' +
-      'border:1px solid #ccc; border-radius:6px;';
+      'border:1px solid var(--ar-line-strong); border-radius:6px;';
 
     const panel = document.createElement('div');
     panel.style.cssText =
       'position:absolute; bottom:calc(100% + 4px); left:0; min-width:360px; max-height:300px; ' +
-      'overflow-y:auto; background:#fff; border:1px solid #ccc; border-radius:6px; ' +
-      'box-shadow:0 4px 16px rgba(0,0,0,.18); z-index:10; display:none;';
+      'overflow-y:auto; background:#fff; border:1px solid var(--ar-line-strong); border-radius:6px; ' +
+      'box-shadow:var(--ar-shadow-pop); z-index:10; display:none;';
 
     let selected = null;
     let matches = [];
@@ -199,14 +201,14 @@
       const i = kw ? label.toLowerCase().indexOf(kw.toLowerCase()) : -1;
       if (i < 0) return esc(label);
       return esc(label.slice(0, i)) +
-        `<strong style="color:#1a6ea8;">${esc(label.slice(i, i + kw.length))}</strong>` +
+        `<strong style="color:var(--ar-info-text);">${esc(label.slice(i, i + kw.length))}</strong>` +
         esc(label.slice(i + kw.length));
     };
 
     const paint = (keyboard = false) => {
       for (const el of panel.querySelectorAll('[data-idx]')) {
         const on = Number(el.dataset.idx) === active;
-        el.style.background = on ? '#e0e7ff' : '';
+        el.style.background = on ? 'var(--ar-primary-soft)' : '';
         el.style.fontWeight = on ? '600' : '400';
         if (on && keyboard) el.scrollIntoView({ block: 'nearest' });
       }
@@ -222,7 +224,7 @@
 
       panel.innerHTML = '';
       if (!matches.length) {
-        panel.innerHTML = '<div style="padding:12px; color:#999; font-size:14px;">找不到符合的角色</div>';
+        panel.innerHTML = '<div style="padding:12px; color:var(--ar-text-3); font-size:14px;">找不到符合的角色</div>';
         return;
       }
 
@@ -233,14 +235,14 @@
           const header = document.createElement('div');
           header.textContent = unit;
           header.style.cssText =
-            'padding:6px 12px; font-size:12px; font-weight:700; color:#555; ' +
-            'background:#f5f5f5; position:sticky; top:0; z-index:1;';
+            'padding:6px 12px; font-size:13px; font-weight:700; color:var(--ar-text-2); ' +
+            'background:var(--ar-bg-soft); position:sticky; top:0; z-index:1;';
           panel.appendChild(header);
         }
         const item = document.createElement('div');
         item.dataset.idx = String(idx);
         item.innerHTML = highlight(g.roleName, kw) +
-          (g.records.length > 1 ? `<span style="color:#888; font-size:12px;">（${g.records.length} 筆）</span>` : '');
+          (g.records.length > 1 ? `<span style="color:var(--ar-text-3); font-size:13px;">（${g.records.length} 筆）</span>` : '');
         item.style.cssText = 'padding:8px 12px 8px 20px; font-size:14px; cursor:pointer;';
         item.addEventListener('mousedown', (e) => { e.preventDefault(); choose(idx); });
         item.addEventListener('mouseenter', () => { active = idx; paint(); });
@@ -297,20 +299,21 @@
     const overlay = document.createElement('div');
     overlay.id = CONFIG.OVERLAY_ID;
     overlay.style.cssText =
-      'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1050; display:flex; align-items:center; justify-content:center;';
+      'position:fixed; inset:0; background:rgba(29,28,26,.55); z-index:1050; display:flex; align-items:center; justify-content:center;';
 
     const panel = document.createElement('div');
     panel.style.cssText =
-      'background:#fff; border-radius:10px; width:min(1000px, 95vw); height:min(730px, 92vh); ' +
-      'display:flex; flex-direction:column; padding:20px 24px; box-shadow:0 8px 40px rgba(0,0,0,.25);';
+      'background:#fff; border-radius:20px; font-family:var(--ar-font); color:var(--ar-text); width:min(1000px, 95vw); height:min(730px, 92vh); ' +
+      'display:flex; flex-direction:column; padding:20px 24px; box-shadow:var(--ar-shadow-pop);';
+    panel.className = 'ar-tool-panel';
 
     panel.innerHTML = `
       <div style="display:flex; align-items:center; margin-bottom:6px;">
-        <h2 style="font-size:18px; margin:0;">批次設定下一關角色</h2>
-        <span style="font-size:13px; color:#666; margin-left:12px;">
+        <h2 class="ar-modal__title">批次設定下一關角色</h2>
+        <span style="font-size:14px; color:var(--ar-text-2); margin-left:12px;">
           啟用中角色共 ${groups.length} 個關卡（同名角色算同一關）
         </span>
-        <button data-role="close" style="margin-left:auto; font-size:20px; border:none; background:none; cursor:pointer;">✕</button>
+        <button data-role="close" class="ar-modal-close" style="margin-left:auto;">✕</button>
       </div>
 
       <div style="display:flex; gap:12px; align-items:center; margin:10px 0; flex-wrap:wrap;">
@@ -318,15 +321,15 @@
           <select data-role="unit" style="font-size:14px; padding:6px;"></select>
         </label>
         <input data-role="search" type="text" placeholder="搜尋角色名稱…"
-               style="font-size:14px; padding:6px 10px; border:1px solid #ccc; border-radius:4px; min-width:220px;">
+               style="font-size:14px; padding:6px 10px; border:1px solid var(--ar-line-strong); border-radius:4px; min-width:220px;">
         <label style="font-size:14px;"><input type="checkbox" data-role="check-all"> 全選（目前篩選結果）</label>
-        <span data-role="count" style="font-size:13px; color:#666;"></span>
+        <span data-role="count" style="font-size:14px; color:var(--ar-text-2);"></span>
       </div>
 
-      <div data-role="list" style="flex:1; overflow-y:auto; border:1px solid #e0e0e0; border-radius:6px;">
+      <div data-role="list" style="flex:1; overflow-y:auto; border:1px solid var(--ar-line); border-radius:6px;">
         <table style="width:100%; border-collapse:collapse; font-size:14px;">
           <thead>
-            <tr style="background:#f5f5f5; position:sticky; top:0;">
+            <tr style="background:var(--ar-bg-soft); position:sticky; top:0;">
               <th style="padding:8px; width:36px;"></th>
               <th style="padding:8px; text-align:left;">角色名稱</th>
               <th style="padding:8px; text-align:left; width:90px;">記錄筆數</th>
@@ -342,10 +345,10 @@
         <span style="font-size:14px; font-weight:700;">下一關設為：</span>
         <span data-role="combo-slot"></span>
         <button data-role="apply"
-          style="font-size:15px; padding:10px 24px; background:#2980b9; color:#fff; border:none; border-radius:6px; cursor:pointer;">
+          class="ar-btn ar-btn--primary">
           套用
         </button>
-        <span data-role="hint" style="font-size:13px; color:#888;"></span>
+        <span data-role="hint" style="font-size:14px; color:var(--ar-text-3);"></span>
       </div>
     `;
 
@@ -376,7 +379,7 @@
       hintEl.textContent = target && checked.has(target.roleName)
         ? '⚠ 下一關不能是自己'
         : (checked.size ? `將更新 ${totalRecords()} 筆記錄` : '');
-      hintEl.style.color = target && checked.has(target.roleName) ? '#c0392b' : '#888';
+      hintEl.style.color = target && checked.has(target.roleName) ? 'var(--ar-danger-text)' : 'var(--ar-text-3)';
     };
 
     const totalRecords = () =>
@@ -392,20 +395,20 @@
         (!kw || g.roleName.toLowerCase().includes(kw)));
 
       tbody.innerHTML = visible.map((g) => `
-        <tr style="border-top:1px solid #eee;">
+        <tr style="border-top:1px solid var(--ar-line);">
           <td style="padding:6px 8px; text-align:center;">
             <input type="checkbox" data-name="${esc(g.roleName)}" ${checked.has(g.roleName) ? 'checked' : ''}>
           </td>
           <td style="padding:6px 8px; font-weight:600;">${esc(g.roleName)}</td>
-          <td style="padding:6px 8px; color:#666;">
-            ${g.records.length}${g.endCount ? `<br><span style="color:#b45309; font-size:12px;">終點 ${g.endCount}</span>` : ''}
+          <td style="padding:6px 8px; color:var(--ar-text-2);">
+            ${g.records.length}${g.endCount ? `<br><span style="color:var(--ar-warning-text); font-size:13px;">終點 ${g.endCount}</span>` : ''}
           </td>
-          <td style="padding:6px 8px; ${g.nextNames.length > 1 ? 'color:#c0392b;' : 'color:#555;'}">
-            ${esc(g.nextNames.join('、'))}${g.nextNames.length > 1 ? '<br><span style="font-size:12px;">（同名記錄設定不一致）</span>' : ''}
+          <td style="padding:6px 8px; ${g.nextNames.length > 1 ? 'color:var(--ar-danger-text);' : 'color:var(--ar-text-2);'}">
+            ${esc(g.nextNames.join('、'))}${g.nextNames.length > 1 ? '<br><span style="font-size:13px;">（同名記錄設定不一致）</span>' : ''}
           </td>
-          <td style="padding:6px 8px; color:#666;">${esc(g.unitName)}</td>
+          <td style="padding:6px 8px; color:var(--ar-text-2);">${esc(g.unitName)}</td>
         </tr>`).join('') ||
-        '<tr><td colspan="5" style="padding:16px; color:#999; text-align:center;">沒有符合的角色</td></tr>';
+        '<tr><td colspan="5" style="padding:16px; color:var(--ar-text-3); text-align:center;">沒有符合的角色</td></tr>';
       updateCount();
     };
 
@@ -444,7 +447,7 @@
           title: '會形成迴圈，已擋下',
           html:
             `<div style="text-align:left;">從「${esc(target.roleName)}」往下走會回到你勾選的角色：<br><br>` +
-            `<code style="font-size:13px;">${esc(path.join(' → '))}</code><br><br>` +
+            `<code style="font-size:14px;">${esc(path.join(' → '))}</code><br><br>` +
             `請先調整這條路徑上的設定，或改選其他目標。</div>`,
           confirmButtonText: '我知道了',
         });
@@ -454,7 +457,7 @@
       // ③ 終點衝突
       const endSources = sources.filter((g) => g.endCount > 0);
       const endHtml = endSources.length
-        ? `<div style="color:#b45309; margin-top:10px;">
+        ? `<div style="color:var(--ar-warning-text); margin-top:10px;">
              以下角色原本標記為「是終點」，設定下一關後將<strong>一併取消終點標記</strong>：<br>
              ${esc(endSources.map((g) => `${g.roleName}（${g.endCount} 筆）`).join('、'))}
            </div>`

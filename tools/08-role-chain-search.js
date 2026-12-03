@@ -21,6 +21,8 @@
  *
  * 【變更履歷】
  *   2026-08-27  Jimmy/Claude  初版建立
+ *   2026-12-03  Jimmy/Claude  UI 改版：顏色改用 core/10-ui-theme.js 的色票（CSS 變數），12～13px 小字放大一階；
+ *                             按鈕、關閉鈕、分頁、視窗外框改用共用樣式
  */
 (() => {
   'use strict';
@@ -101,20 +103,20 @@
   const PANEL_STYLES = `
     <style>
       .ar-cs-item {
-        padding: 8px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer;
-        font-size: 14px; color: #334155;
+        padding: 8px 12px; border-bottom: 1px solid var(--ar-line); cursor: pointer;
+        font-size: 14px; color: var(--ar-text);
       }
-      .ar-cs-item:hover { background: #f8fafc; }
-      .ar-cs-item.is-active { background: #e0e7ff; }
-      .ar-cs-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
-      .ar-cs-warn { color: #c0392b; font-weight: 700; }
+      .ar-cs-item:hover { background: var(--ar-bg-soft); }
+      .ar-cs-item.is-active { background: var(--ar-primary-soft); }
+      .ar-cs-sub { font-size:13px; color: var(--ar-text-3); margin-top: 2px; }
+      .ar-cs-warn { color: var(--ar-danger-text); font-weight: 700; }
       .ar-cs-chip {
-        font-size: 13px; padding: 4px 12px; margin: 0 6px 6px 0;
-        background: #fff; border: 1px solid #cbd5e1; border-radius: 16px;
-        color: #475569; cursor: pointer; font-family: inherit;
+        font-size:14px; padding: 4px 12px; margin: 0 6px 6px 0;
+        background: #fff; border: 1px solid var(--ar-line-strong); border-radius: 16px;
+        color: var(--ar-text-2); cursor: pointer; font-family: inherit;
       }
-      .ar-cs-chip.is-active { background: #3b82f6; border-color: #2563eb; color: #fff; }
-      .ar-cs-link { color: #2980b9; text-decoration: none; }
+      .ar-cs-chip.is-active { background: var(--ar-primary); border-color: var(--ar-primary); color: #fff; }
+      .ar-cs-link { color: var(--ar-info-text); text-decoration: none; }
     </style>
   `;
 
@@ -128,35 +130,36 @@
     overlay.id = CONFIG.OVERLAY_ID;
     overlay.style.cssText =
       // 低於 SweetAlert2 的 1060，錯誤視窗才疊得上來
-      'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1050; display:flex; align-items:center; justify-content:center;';
+      'position:fixed; inset:0; background:rgba(29,28,26,.55); z-index:1050; display:flex; align-items:center; justify-content:center;';
 
     const panel = document.createElement('div');
     panel.style.cssText =
-      'background:#fff; border-radius:10px; width:min(1180px, 96vw); height:min(760px, 92vh); ' +
-      'display:flex; flex-direction:column; padding:18px 22px; box-shadow:0 8px 40px rgba(0,0,0,.25);';
+      'background:#fff; border-radius:20px; font-family:var(--ar-font); color:var(--ar-text); width:min(1180px, 96vw); height:min(760px, 92vh); ' +
+      'display:flex; flex-direction:column; padding:18px 22px; box-shadow:var(--ar-shadow-pop);';
+    panel.className = 'ar-tool-panel';
 
     panel.innerHTML = `
       ${PANEL_STYLES}
       <div style="display:flex; align-items:center; margin-bottom:12px;">
-        <h2 style="font-size:18px; margin:0;">查簽核流程</h2>
-        <span style="font-size:13px; color:#666; margin-left:12px;">
+        <h2 class="ar-modal__title">查簽核流程</h2>
+        <span style="font-size:14px; color:var(--ar-text-2); margin-left:12px;">
           共 ${groups.length} 個關卡（啟用中角色 ${roleMap.size} 筆）
         </span>
-        <button data-role="close" style="margin-left:auto; font-size:20px; border:none; background:none; cursor:pointer;">✕</button>
+        <button data-role="close" class="ar-modal-close" style="margin-left:auto;">✕</button>
       </div>
 
       <div style="flex:1; min-height:0; display:flex; gap:16px;">
-        <div style="width:320px; flex-shrink:0; display:flex; flex-direction:column; border:1px solid #e5e7eb; border-radius:8px; overflow:hidden;">
-          <div style="padding:10px; border-bottom:1px solid #e5e7eb;">
+        <div style="width:320px; flex-shrink:0; display:flex; flex-direction:column; border:1px solid var(--ar-line); border-radius:8px; overflow:hidden;">
+          <div style="padding:10px; border-bottom:1px solid var(--ar-line);">
             <input data-role="search" type="text" placeholder="輸入關卡名稱或角色代碼…"
-              style="width:100%; box-sizing:border-box; padding:8px 10px; font-size:14px; font-family:inherit; border:1px solid #cbd5e1; border-radius:6px;">
-            <div data-role="count" style="font-size:12px; color:#94a3b8; margin-top:6px;"></div>
+              style="width:100%; box-sizing:border-box; padding:8px 10px; font-size:14px; font-family:inherit; border:1px solid var(--ar-line-strong); border-radius:6px;">
+            <div data-role="count" style="font-size:13px; color:var(--ar-text-3); margin-top:6px;"></div>
           </div>
           <div data-role="list" style="flex:1; overflow-y:auto;"></div>
         </div>
 
-        <div data-role="detail" style="flex:1; min-width:0; overflow:auto; border:1px solid #e5e7eb; border-radius:8px; padding:14px 16px;">
-          <div style="color:#94a3b8; font-size:14px; padding:24px 0; text-align:center;">
+        <div data-role="detail" style="flex:1; min-width:0; overflow:auto; border:1px solid var(--ar-line); border-radius:8px; padding:14px 16px;">
+          <div style="color:var(--ar-text-3); font-size:14px; padding:24px 0; text-align:center;">
             從左邊選一個關卡，這裡會顯示它前後接到哪些關卡
           </div>
         </div>
@@ -199,7 +202,7 @@
                 <div class="ar-cs-sub">${g.roles.length} 筆記錄 · ${esc(holders)}</div>
               </div>`;
           }).join('')
-        : '<div style="padding:20px; text-align:center; color:#94a3b8; font-size:14px;">找不到符合的角色</div>';
+        : '<div style="padding:20px; text-align:center; color:var(--ar-text-3); font-size:14px;">找不到符合的角色</div>';
     };
 
     // ── 右側：某個關卡的鏈 ──
@@ -209,7 +212,7 @@
 
       const chips = group.roles.length > 1
         ? `<div style="margin:8px 0 4px;">
-             <span style="font-size:12px; color:#94a3b8; margin-right:6px;">這一關的記錄（一人一筆）：</span><br>
+             <span style="font-size:13px; color:var(--ar-text-3); margin-right:6px;">這一關的記錄（一人一筆）：</span><br>
              ${group.roles.map((r) => `
                <button type="button" class="ar-cs-chip ${r.roleId === role.roleId ? 'is-active' : ''}"
                  data-roleid="${esc(r.roleId)}">${esc(r.holderNames[0] || r.roleId)}</button>`).join('')}
@@ -217,22 +220,22 @@
         : '';
 
       detail.innerHTML = `
-        <div style="border-bottom:1px solid #eee; padding-bottom:10px; margin-bottom:12px;">
-          <div style="font-size:16px; font-weight:700; color:#1e293b;">${esc(group.roleName)}</div>
-          <div style="font-size:13px; color:#666; margin-top:4px;">
+        <div style="border-bottom:1px solid var(--ar-line); padding-bottom:10px; margin-bottom:12px;">
+          <div style="font-size:16px; font-weight:700; color:var(--ar-ink);">${esc(group.roleName)}</div>
+          <div style="font-size:14px; color:var(--ar-text-2); margin-top:4px;">
             共 ${group.roles.length} 筆記錄　目前顯示
-            <code style="font-size:12px;">${esc(role.roleId)}</code>
+            <code style="font-size:13px;">${esc(role.roleId)}</code>
             ${recordId ? `　<a class="ar-cs-link" href="${recordUrl(recordId)}" target="_blank">開啟記錄 ${esc(recordId)}</a>` : ''}
           </div>
           ${group.inconsistent ? `
-            <div style="margin-top:8px; padding:8px 10px; background:#fdecea; border-radius:6px; font-size:13px; color:#7f1d1d;">
+            <div style="margin-top:8px; padding:8px 10px; background:var(--ar-danger-bg); border-radius:6px; font-size:14px; color:var(--ar-danger-text);">
               這一關的記錄「下一關」設定不一致，代表同一關的人會走到不同的下一關。
               可用「批次設定下一關」統一。
             </div>` : ''}
           ${chips}
         </div>
         <div data-role="chain">
-          <div style="color:#94a3b8; font-size:14px; padding:12px;">載入中…</div>
+          <div style="color:var(--ar-text-3); font-size:14px; padding:12px;">載入中…</div>
         </div>
       `;
 
@@ -249,7 +252,7 @@
       renderDetail(group, roleId).catch((err) => {
         console.error('[ApprovalRouting] 簽核鏈渲染失敗', err);
         detail.querySelector('[data-role="chain"]').innerHTML =
-          '<div style="color:#c0392b; padding:12px;">簽核流程載入失敗，請重新選一次</div>';
+          '<div style="color:var(--ar-danger-text); padding:12px;">簽核流程載入失敗，請重新選一次</div>';
       });
     };
 

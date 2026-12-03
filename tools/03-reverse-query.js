@@ -17,9 +17,11 @@
  *   - core/02-api-client.js（ApiClient）
  *   - core/04-utils.js（Utils）
  *   - core/09-tool-registry.js（ToolRegistry：工具列選單）
+ *   - core/10-ui-theme.js（.ar-section、.ar-intro 等共用樣式）
  *
  * 【變更履歷】
  *   2026-04-18  Jimmy/Claude  初版建立
+ *   2026-12-03  Jimmy/Claude  UI 改版：結果改用共用樣式（兩個區塊、筆數標籤）；輸入的帳號先跳脫再顯示
  */
 (() => {
   'use strict';
@@ -155,36 +157,40 @@
   // 結果 UI
   // -------------------------------------------------------------------
 
+  const esc = (s) => String(s ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
   const renderResult = (targetCode, result) => {
     const { holderRoles, applicants } = result;
+    const who = esc(targetCode);
 
     if (holderRoles.length === 0) {
-      return `<div style="color:#999; padding:12px;">「${targetCode}」未擔任任何角色的簽核者。</div>`;
+      return `<div class="ar-empty">「${who}」沒有擔任任何關卡的簽核者</div>`;
     }
 
     const roleList = holderRoles.map((r) =>
-      `<li><strong>${r.roleName}</strong>（${r.roleId}）</li>`
+      `<li><strong>${esc(r.roleName)}</strong>　<span class="ar-code">${esc(r.roleId)}</span></li>`
     ).join('');
 
     const applicantList = applicants.length === 0
-      ? '<div style="color:#999; margin-top:8px;">目前沒有任何人送單時會簽到這個人。</div>'
-      : `<ul style="margin:0; padding-left:20px; line-height:1.8; font-size:13px;">
+      ? '<div class="ar-note">目前沒有任何人送單時會簽到這個人</div>'
+      : `<ul class="ar-list">
            ${applicants.map((a) =>
-             `<li><strong>${a.employeeCode}</strong> → 經過「${a.hitRoleName}」</li>`
+             `<li><strong>${esc(a.employeeCode)}</strong>　→ 經過「${esc(a.hitRoleName)}」</li>`
            ).join('')}
          </ul>`;
 
     return `
-      <div style="text-align:left; max-height:420px; overflow-y:auto; font-size:14px;">
-        <div style="margin-bottom:12px;">
-          <div style="font-weight:bold; margin-bottom:6px;">「${targetCode}」擔任簽核者的角色：</div>
-          <ul style="margin:0; padding-left:20px; line-height:1.8; font-size:13px;">${roleList}</ul>
+      <div class="ar-report ar-scroll">
+        <div class="ar-section ar-section--info">
+          <div class="ar-section__title">「${who}」擔任簽核者的關卡
+            <span class="ar-tag ar-tag--info">${holderRoles.length} 個</span></div>
+          <ul class="ar-list">${roleList}</ul>
         </div>
-        <hr style="border:none; border-top:1px solid #eee; margin:12px 0;">
-        <div>
-          <div style="font-weight:bold; margin-bottom:6px;">
-            會簽到此人的申請人（共 ${applicants.length} 位）：
-          </div>
+        <div class="ar-section">
+          <div class="ar-section__title">送單時會簽到這個人的同仁
+            <span class="ar-tag">${applicants.length} 位</span></div>
           ${applicantList}
         </div>
       </div>`;
@@ -198,12 +204,11 @@
     const { value: targetCode, isConfirmed } = await Swal.fire({
       title: '誰會簽到這個人',
       html: `
-        <div style="text-align:left; margin-bottom:8px; font-size:14px; color:#555;">
-          輸入員工的登入帳號，查哪些人送出申請時會簽到這個人。
-        </div>
+        <p class="ar-intro">輸入員工的登入帳號，查哪些人送出申請時會簽到這個人。</p>
         <input id="ar-rv-input" class="swal2-input" placeholder="例：yamada.taro"
-               style="font-size:15px;" />
+               style="width:100%; max-width:none; margin:0; box-sizing:border-box;" />
       `,
+      width: 600,
       showCancelButton: true,
       confirmButtonText: '查詢',
       cancelButtonText: '取消',
@@ -221,9 +226,9 @@
     Swal.close();
 
     await Swal.fire({
-      title: `反向查詢結果`,
+      title: '誰會簽到這個人',
       html: renderResult(targetCode, result),
-      width: 650,
+      width: 700,
       confirmButtonText: '關閉',
     });
   };

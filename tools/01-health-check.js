@@ -17,6 +17,7 @@
  *   - core/02-api-client.js（ApiClient）
  *   - core/04-utils.js（Utils）
  *   - core/09-tool-registry.js（ToolRegistry：工具列選單）
+ *   - core/10-ui-theme.js（.ar-section、.ar-code 等報告樣式）
  *
  * 【變更履歷】
  *   2026-04-18  Jimmy/Claude  初版建立
@@ -25,6 +26,8 @@
  *                              六類問題的 role_id／角色名稱全部改成可點連結，直接開該筆
  *                              記錄的編輯頁（&mode=edit）。斷鏈的 next_role_id 指向不存在
  *                              的角色，查不到記錄編號時退回純文字，不給假連結
+ *   2026-12-03  Jimmy/Claude  UI 改版：報告改用共用樣式，各類問題用左側色條＋筆數標籤區分輕重，
+ *                              拿掉彩色圓點 emoji；標題改成「發現 N 個問題」
  */
 (() => {
   'use strict';
@@ -215,54 +218,51 @@
     const { totalRoles, issues, hasIssues } = report;
 
     if (!hasIssues) {
-      return `
-        <div style="text-align:center; padding:20px; color:#2e7d32; font-size:18px;">
-          ✅ 全部 ${totalRoles} 個關卡都正常，沒有發現問題！
-        </div>`;
+      return `<div class="ar-empty ar-empty--ok">全部 ${totalRoles} 個關卡都正常，沒有發現問題</div>`;
     }
 
-    // role_id（等寬字型呈現）：有記錄編號就連到編輯頁，沒有（多半是斷鏈指向不存在的角色）就純文字
+    // role_id（等寬字型、淺底框）：有記錄編號就連到編輯頁，沒有（多半是斷鏈指向不存在的角色）就純文字
     const roleLink = (id, recordId) => recordId
-      ? `<a href="${editUrl(recordId)}" target="_blank" rel="noopener"
-           style="font-family:monospace; color:inherit; text-decoration:underline;">${esc(id)}</a>`
-      : `<code>${esc(id)}</code>`;
+      ? `<a class="ar-code" href="${editUrl(recordId)}" target="_blank" rel="noopener">${esc(id)}</a>`
+      : `<span class="ar-code">${esc(id)}</span>`;
 
-    // 角色名稱（粗體呈現）：同上，有記錄編號才連結
-    const nameLink = (name, recordId, color) => recordId
-      ? `<a href="${editUrl(recordId)}" target="_blank" rel="noopener"
-           style="color:${color}; text-decoration:underline; font-weight:bold;">${esc(name)}</a>`
+    // 角色名稱（粗體、藍色底線）：同上，有記錄編號才連結
+    const nameLink = (name, recordId) => recordId
+      ? `<a class="ar-link" href="${editUrl(recordId)}" target="_blank" rel="noopener">${esc(name)}</a>`
       : `<strong>${esc(name)}</strong>`;
 
-    const section = (title, color, items, renderItem) => {
+    // 嚴重程度用左側色條＋筆數標籤表示：danger 紅、warning 琥珀、info 藍、neutral 灰
+    const section = (title, tone, items, renderItem) => {
       if (items.length === 0) return '';
+      const tagTone = tone === 'neutral' ? '' : ` ar-tag--${tone}`;
       return `
-        <div style="margin-bottom:16px;">
-          <div style="font-weight:bold; color:${color}; margin-bottom:6px;">${title}（${items.length} 筆）</div>
-          <ul style="margin:0; padding-left:20px; font-size:13px; line-height:1.8;">
-            ${items.map(renderItem).join('')}
-          </ul>
+        <div class="ar-section ar-section--${tone}">
+          <div class="ar-section__title">${title}<span class="ar-tag${tagTone}">${items.length} 筆</span></div>
+          <ul class="ar-list">${items.map(renderItem).join('')}</ul>
         </div>`;
     };
 
     return `
-      <div style="text-align:left; max-height:400px; overflow-y:auto; font-size:14px;">
-        <div style="margin-bottom:12px; color:#666;">共檢查 ${totalRoles} 個關卡</div>
-        ${section('🔴 流程繞圈（永遠簽不完）', '#c62828', issues.circular,
+      <div class="ar-report">
+        <div class="ar-meta">共檢查 ${totalRoles} 個關卡，點名稱或代碼可以直接開那一筆來改</div>
+        <div class="ar-scroll">
+        ${section('流程繞圈（永遠簽不完）', 'danger', issues.circular,
           (i) => `<li>從 ${roleLink(i.startId, i.startRecordId)} 出發，繞一圈又回到 ${roleLink(i.loopAt, i.loopRecordId)}，單子會一直往上送、永遠結不了案</li>`)}
-        ${section('🔴 同一關卡的設定前後不一致', '#c62828', issues.inconsistent,
+        ${section('同一關卡的設定前後不一致', 'danger', issues.inconsistent,
           (i) => `<li><strong>${esc(i.roleName)}</strong>（這一關有 ${i.records.length} 筆設定，但內容不一樣）
-            <ul style="margin:4px 0 8px; padding-left:18px; color:#666; font-size:12px;">
+            <ul class="ar-sublist">
               ${i.records.map((r) => `<li>${roleLink(r.roleId, r.recordId)}　下一關 ${roleLink(r.nextRoleId, r.nextRecordId)}${r.isEnd ? '　<strong>終點</strong>' : ''}　${esc(r.signingMode)}</li>`).join('')}
             </ul>
-            <span style="font-size:12px; color:#888;">可用「維護 → 批次設定下一關」把它們改成一致</span></li>`)}
-        ${section('🟠 流程中斷（下一關找不到）', '#e65100', issues.broken,
-          (i) => `<li>${nameLink(i.roleName, i.recordId, '#e65100')}（${roleLink(i.roleId, i.recordId)}）的下一關 <code>${esc(i.nextRoleId)}</code> 不存在，簽到這裡就接不下去</li>`)}
-        ${section('🟡 沒有指定簽核者', '#f57f17', issues.noHolder,
-          (i) => `<li>${nameLink(i.roleName, i.recordId, '#f57f17')}（${roleLink(i.roleId, i.recordId)}）沒有指定由誰來簽，單子會卡在這一關</li>`)}
-        ${section('🔵 沒有人會用到的關卡', '#1565c0', issues.orphan,
-          (i) => `<li>${nameLink(i.roleName, i.recordId, '#1565c0')}（${roleLink(i.roleId, i.recordId)}）沒有任何關卡的下一關指向它，也沒有人以它為送單起點</li>`)}
-        ${section('⚪ 關卡太多，走不到終點', '#555', issues.noEnd,
+            <span class="ar-note">可用「維護 → 批次設定下一關」把它們改成一致</span></li>`)}
+        ${section('流程中斷（下一關找不到）', 'warning', issues.broken,
+          (i) => `<li>${nameLink(i.roleName, i.recordId)}（${roleLink(i.roleId, i.recordId)}）的下一關 ${roleLink(i.nextRoleId)} 不存在，簽到這裡就接不下去</li>`)}
+        ${section('沒有指定簽核者', 'warning', issues.noHolder,
+          (i) => `<li>${nameLink(i.roleName, i.recordId)}（${roleLink(i.roleId, i.recordId)}）沒有指定由誰來簽，單子會卡在這一關</li>`)}
+        ${section('沒有人會用到的關卡', 'info', issues.orphan,
+          (i) => `<li>${nameLink(i.roleName, i.recordId)}（${roleLink(i.roleId, i.recordId)}）沒有任何關卡的下一關指向它，也沒有人以它為送單起點</li>`)}
+        ${section('關卡太多，走不到終點', 'neutral', issues.noEnd,
           (i) => `<li>從 ${roleLink(i.startId, i.recordId)} 出發，連續經過 ${MAX_DEPTH} 關還沒結束，通常代表中間繞了圈</li>`)}
+        </div>
       </div>`;
   };
 
@@ -276,10 +276,12 @@
     const report = await runHealthCheck();
     Swal.close();
 
+    const issueCount = Object.values(report.issues).reduce((sum, arr) => sum + arr.length, 0);
     await Swal.fire({
-      title: report.hasIssues ? '⚠ 發現問題' : '✅ 健康',
+      icon: report.hasIssues ? 'warning' : 'success',
+      title: report.hasIssues ? `發現 ${issueCount} 個問題` : '角色表都正常',
       html: renderReport(report),
-      width: 700,
+      width: 760,
       confirmButtonText: '關閉',
     });
   };

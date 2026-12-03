@@ -49,6 +49,8 @@
  *   2026-08-27  Jimmy/Claude  ③ 區由純檢視改為逐筆對應到實際記錄並可勾選刪除／停用，
  *                             沿用②的被指向鎖定；動作列移到面板底部，②③ 共用勾選集合
  *   2026-10-28  Jimmy/Claude  ① 拆分新建的記錄不再寫 role_name（計算欄位不能登錄值）
+ *   2026-12-03  Jimmy/Claude  UI 改版：顏色改用 core/10-ui-theme.js 的色票（CSS 變數），12～13px 小字放大一階；
+ *                             按鈕、關閉鈕、分頁、視窗外框改用共用樣式
  */
 (() => {
   'use strict';
@@ -341,13 +343,13 @@
   // ═══════════════════════════════════════════════════════════════════
 
   const SECTION_CSS =
-    'border:1px solid #e5e7eb; border-radius:8px; margin-bottom:16px; overflow:hidden;';
+    'border:1px solid var(--ar-line); border-radius:8px; margin-bottom:16px; overflow:hidden;';
   const SECTION_HEAD_CSS =
-    'padding:10px 14px; background:#f7f9fc; border-bottom:1px solid #e5e7eb; font-size:15px; font-weight:700;';
+    'padding:10px 14px; background:var(--ar-bg-soft); border-bottom:1px solid var(--ar-line); font-size:15px; font-weight:700;';
   const TABLE_CSS = 'width:100%; border-collapse:collapse; font-size:14px;';
-  const TH_CSS = 'padding:8px 10px; text-align:left; background:#fafafa; border-bottom:1px solid #eee; font-size:13px; color:#555;';
-  const TD_CSS = 'padding:8px 10px; border-bottom:1px solid #f0f0f0; vertical-align:top;';
-  const LINK_CSS = 'color:#2980b9; text-decoration:none;';
+  const TH_CSS = 'padding:8px 10px; text-align:left; background:var(--ar-bg-soft); border-bottom:1px solid var(--ar-line); font-size:14px; color:var(--ar-text-2);';
+  const TD_CSS = 'padding:8px 10px; border-bottom:1px solid var(--ar-line); vertical-align:top;';
+  const LINK_CSS = 'color:var(--ar-info-text); text-decoration:none;';
 
   /** 「被指向」欄：鏈上游與員工起點各有幾筆指著它（有數字就不能直接刪） */
   const refCellHtml = (r) => {
@@ -355,12 +357,12 @@
     if (r.inboundChain) refs.push(`上一關 ${r.inboundChain}`);
     if (r.inboundEntry) refs.push(`起點 ${r.inboundEntry}`);
     return refs.length
-      ? `<span style="color:#c0392b; font-weight:700;">${esc(refs.join('／'))}</span>`
-      : '<span style="color:#999;">無</span>';
+      ? `<span style="color:var(--ar-danger-text); font-weight:700;">${esc(refs.join('／'))}</span>`
+      : '<span style="color:var(--ar-text-3);">無</span>';
   };
 
   const emptyRow = (colspan, text) =>
-    `<tr><td colspan="${colspan}" style="padding:16px; text-align:center; color:#999;">${esc(text)}</td></tr>`;
+    `<tr><td colspan="${colspan}" style="padding:16px; text-align:center; color:var(--ar-text-3);">${esc(text)}</td></tr>`;
 
   const showReport = (model, rescan) => {
     document.getElementById(CONFIG.OVERLAY_ID)?.remove();
@@ -369,12 +371,13 @@
     overlay.id = CONFIG.OVERLAY_ID;
     overlay.style.cssText =
       // 低於 SweetAlert2 的 1060，確認視窗才疊得上來
-      'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1050; display:flex; align-items:center; justify-content:center;';
+      'position:fixed; inset:0; background:rgba(29,28,26,.55); z-index:1050; display:flex; align-items:center; justify-content:center;';
 
     const panel = document.createElement('div');
     panel.style.cssText =
-      'background:#fff; border-radius:10px; width:min(1040px, 95vw); height:min(740px, 92vh); ' +
-      'display:flex; flex-direction:column; padding:20px 24px; box-shadow:0 8px 40px rgba(0,0,0,.25);';
+      'background:#fff; border-radius:20px; font-family:var(--ar-font); color:var(--ar-text); width:min(1040px, 95vw); height:min(740px, 92vh); ' +
+      'display:flex; flex-direction:column; padding:20px 24px; box-shadow:var(--ar-shadow-pop);';
+    panel.className = 'ar-tool-panel';
 
     const { multiHolder, sameName, crossRole, totalRoles, roles } = model;
 
@@ -388,49 +391,49 @@
           <tr>
             <td style="${TD_CSS}">
               <a href="${recordUrl(r.recordId)}" target="_blank" style="${LINK_CSS}">${esc(r.roleName || r.roleId)}</a>
-              <span style="color:#999; font-size:12px;">（記錄 ${esc(r.recordId)}）</span>
+              <span style="color:var(--ar-text-3); font-size:13px;">（記錄 ${esc(r.recordId)}）</span>
             </td>
-            <td style="${TD_CSS} color:#c0392b; font-weight:600;">
+            <td style="${TD_CSS} color:var(--ar-danger-text); font-weight:600;">
               ${r.uniqueNames.map(esc).join('、')}
             </td>
-            <td style="${TD_CSS} color:#666;">1 筆 → ${r.willBecome} 筆</td>
+            <td style="${TD_CSS} color:var(--ar-text-2);">1 筆 → ${r.willBecome} 筆</td>
           </tr>`).join('')
       : emptyRow(3, '沒有這類問題');
 
     /** ② 單筆記錄一列：勾選框 + 判斷要不要留所需的資訊 */
     const dupRecordRow = (r) => `
-        <tr style="border-top:1px solid #f0f0f0;">
+        <tr style="border-top:1px solid var(--ar-line);">
           <td style="padding:6px 8px; text-align:center; width:36px;">
             <input type="checkbox" data-record="${esc(r.recordId)}" ${r.locked ? 'disabled title="仍被指向，請先改指向再處理"' : ''}>
           </td>
           <td style="padding:6px 8px;">
             <a href="${recordUrl(r.recordId)}" target="_blank" style="${LINK_CSS}">${esc(r.roleId)}</a>
-            <span style="color:#999; font-size:12px;">（記錄 ${esc(r.recordId)}）</span>
+            <span style="color:var(--ar-text-3); font-size:13px;">（記錄 ${esc(r.recordId)}）</span>
           </td>
-          <td style="padding:6px 8px; color:#555;">${esc(r.nextName)}</td>
-          <td style="padding:6px 8px; color:#555;">${esc(r.signingMode || '—')}</td>
+          <td style="padding:6px 8px; color:var(--ar-text-2);">${esc(r.nextName)}</td>
+          <td style="padding:6px 8px; color:var(--ar-text-2);">${esc(r.signingMode || '—')}</td>
           <td style="padding:6px 8px;">${r.holders.length} 人</td>
           <td style="padding:6px 8px;">${refCellHtml(r)}</td>
         </tr>`;
 
     const sec2Html = sameName.length
       ? sameName.map((u) => `
-          <div style="padding:12px 14px; border-bottom:1px solid #eee;">
+          <div style="padding:12px 14px; border-bottom:1px solid var(--ar-line);">
             <div style="font-size:14px; margin-bottom:8px;">
               <strong>${esc(u.name)}</strong>
-              <span style="color:#888; font-size:12px;">（${esc(u.code)}）</span>
+              <span style="color:var(--ar-text-3); font-size:13px;">（${esc(u.code)}）</span>
             </div>
             ${u.groups.map((g) => `
               <div style="margin:0 0 10px 8px;">
                 <div style="font-size:14px; font-weight:600; margin-bottom:4px;">
                   ${esc(g.roleName)}
-                  <span style="color:#c0392b;">重複 ${g.records.length} 筆</span>
+                  <span style="color:var(--ar-danger-text);">重複 ${g.records.length} 筆</span>
                   <button data-role="keep-first" data-name="${esc(u.code)}||${esc(g.roleName)}"
-                    style="margin-left:8px; font-size:12px; padding:3px 10px; background:#fff; border:1px solid #ccc; border-radius:4px; cursor:pointer;">
+                    class="ar-btn ar-btn--secondary ar-btn--xs" style="margin-left:8px;">
                     保留第一筆、其餘勾選
                   </button>
                 </div>
-                <table style="${TABLE_CSS} border:1px solid #eee; border-radius:4px;">
+                <table style="${TABLE_CSS} border:1px solid var(--ar-line); border-radius:4px;">
                   <thead><tr>
                     <th style="${TH_CSS} width:36px;"></th>
                     <th style="${TH_CSS}">角色代碼</th>
@@ -445,33 +448,33 @@
                 </table>
               </div>`).join('')}
           </div>`).join('')
-      : '<div style="padding:16px; text-align:center; color:#999;">沒有這類問題</div>';
+      : '<div style="padding:16px; text-align:center; color:var(--ar-text-3);">沒有這類問題</div>';
 
     // ── ③ ──
     // 逐筆列出實際記錄（含 role_id 連結與被指向數），才能直接勾選刪除／停用
     const crossRecordRow = (r) => `
-      <tr style="border-top:1px solid #f0f0f0;">
+      <tr style="border-top:1px solid var(--ar-line);">
         <td style="padding:6px 8px; text-align:center; width:36px;">
           <input type="checkbox" data-record="${esc(r.recordId)}" ${r.locked ? 'disabled title="仍被指向，請先改指向再處理"' : ''}>
         </td>
         <td style="padding:6px 8px;">${esc(r.roleName)}</td>
         <td style="padding:6px 8px;">
           <a href="${recordUrl(r.recordId)}" target="_blank" style="${LINK_CSS}">${esc(r.roleId)}</a>
-          <span style="color:#999; font-size:12px;">（記錄 ${esc(r.recordId)}）</span>
+          <span style="color:var(--ar-text-3); font-size:13px;">（記錄 ${esc(r.recordId)}）</span>
         </td>
-        <td style="padding:6px 8px; color:#555;">${esc(r.nextName)}</td>
+        <td style="padding:6px 8px; color:var(--ar-text-2);">${esc(r.nextName)}</td>
         <td style="padding:6px 8px;">${refCellHtml(r)}</td>
       </tr>`;
 
     const sec3Html = crossRole.length
       ? crossRole.map((u) => `
-          <div style="padding:12px 14px; border-bottom:1px solid #eee;">
+          <div style="padding:12px 14px; border-bottom:1px solid var(--ar-line);">
             <div style="font-size:14px; margin-bottom:8px;">
               <strong>${esc(u.name)}</strong>
-              <span style="color:#888; font-size:12px;">（${esc(u.code)}）</span>
-              <span style="color:#666; font-size:13px;">　擔任 ${u.roleNames.length} 個關卡</span>
+              <span style="color:var(--ar-text-3); font-size:13px;">（${esc(u.code)}）</span>
+              <span style="color:var(--ar-text-2); font-size:14px;">　擔任 ${u.roleNames.length} 個關卡</span>
             </div>
-            <table style="${TABLE_CSS} border:1px solid #eee; border-radius:4px;">
+            <table style="${TABLE_CSS} border:1px solid var(--ar-line); border-radius:4px;">
               <thead><tr>
                 <th style="${TH_CSS} width:36px;"></th>
                 <th style="${TH_CSS}">角色</th>
@@ -482,23 +485,23 @@
               <tbody>${u.records.map(crossRecordRow).join('')}</tbody>
             </table>
           </div>`).join('')
-      : '<div style="padding:16px; text-align:center; color:#999;">沒有人身兼多個角色</div>';
+      : '<div style="padding:16px; text-align:center; color:var(--ar-text-3);">沒有人身兼多個角色</div>';
 
     panel.innerHTML = `
       <div style="display:flex; align-items:center; margin-bottom:6px;">
-        <h2 style="font-size:18px; margin:0;">簽核者重複檢查</h2>
-        <span style="font-size:13px; color:#666; margin-left:12px;">
+        <h2 class="ar-modal__title">簽核者重複檢查</h2>
+        <span style="font-size:14px; color:var(--ar-text-2); margin-left:12px;">
           掃描範圍：啟用中、且簽核者設定為「指定個人」的關卡共 ${totalRoles} 筆
         </span>
-        <button data-role="close" style="margin-left:auto; font-size:20px; border:none; background:none; cursor:pointer;">✕</button>
+        <button data-role="close" class="ar-modal-close" style="margin-left:auto;">✕</button>
       </div>
 
       <div data-role="body" style="flex:1; overflow-y:auto; padding-right:4px;">
 
         <div style="${SECTION_CSS}">
-          <div style="${SECTION_HEAD_CSS} background:#fdecea; color:#7f1d1d;">
+          <div style="${SECTION_HEAD_CSS} background:var(--ar-danger-bg); color:var(--ar-danger-text);">
             ① 一筆記錄掛了多人（${multiHolder.length} 筆）
-            <span style="font-weight:400; font-size:13px;">— 一筆記錄只該掛一個人，多人要拆成多筆</span>
+            <span style="font-weight:400; font-size:14px;">— 一筆記錄只該掛一個人，多人要拆成多筆</span>
           </div>
           <table style="${TABLE_CSS}">
             <thead><tr>
@@ -507,24 +510,24 @@
             <tbody>${sec1Rows}</tbody>
           </table>
           ${multiHolder.length ? `
-            <div style="padding:10px 14px; border-top:1px solid #eee; display:flex; align-items:center; gap:12px;">
-              <span style="font-size:13px; color:#666;">
+            <div style="padding:10px 14px; border-top:1px solid var(--ar-line); display:flex; align-items:center; gap:12px;">
+              <span style="font-size:14px; color:var(--ar-text-2);">
                 原記錄留第一個人（角色代碼不變，簽核流程不會中斷），其餘每人各建一筆新記錄，沒有人會被移除。
               </span>
               <button data-role="split"
-                style="margin-left:auto; white-space:nowrap; font-size:14px; padding:9px 20px; background:#3498db; color:#fff; border:none; border-radius:6px; cursor:pointer;">
+                class="ar-btn ar-btn--primary" style="margin-left:auto; white-space:nowrap;">
                 拆成一人一筆（${multiHolder.length} 筆）
               </button>
             </div>` : ''}
         </div>
 
         <div style="${SECTION_CSS}">
-          <div style="${SECTION_HEAD_CSS} background:#fff8e1; color:#92400e;">
+          <div style="${SECTION_HEAD_CSS} background:var(--ar-warning-bg); color:var(--ar-warning-text);">
             ② 同一人在同一關被掛了多筆（${sameName.length} 人）
-            <span style="font-weight:400; font-size:13px;">— 同名角色有多筆是正常的（一人一筆），但同一個人只該佔其中一筆</span>
+            <span style="font-weight:400; font-size:14px;">— 同名角色有多筆是正常的（一人一筆），但同一個人只該佔其中一筆</span>
           </div>
           ${sameName.length ? `
-            <div style="padding:10px 14px; background:#fffdf5; border-bottom:1px solid #f0e6c8; font-size:13px; color:#92400e;">
+            <div style="padding:10px 14px; background:var(--ar-warning-bg); border-bottom:1px solid var(--ar-line); font-size:14px; color:var(--ar-warning-text);">
               勾選要處理的記錄，再選下方的動作。<strong>「被指向」有數字的記錄已鎖住無法勾選</strong>——
               代表還有別的關卡或員工起點指著它，直接處理會讓那些流程中斷；
               請先用「維護 → 批次設定下一關」改指向，或到員工起點對照表（686）改起點角色，再回來重掃。
@@ -535,10 +538,10 @@
         <div style="${SECTION_CSS}">
           <div style="${SECTION_HEAD_CSS}">
             ③ 一人身兼多個角色（${crossRole.length} 人）
-            <span style="font-weight:400; font-size:13px;">— 兼任多關通常正常；確認有誤設的話可直接勾選處理</span>
+            <span style="font-weight:400; font-size:14px;">— 兼任多關通常正常；確認有誤設的話可直接勾選處理</span>
           </div>
           ${crossRole.length ? `
-            <div style="padding:10px 14px; background:#fafafa; border-bottom:1px solid #eee; font-size:13px; color:#555;">
+            <div style="padding:10px 14px; background:var(--ar-bg-soft); border-bottom:1px solid var(--ar-line); font-size:14px; color:var(--ar-text-2);">
               這裡列的是<strong>實際的角色記錄</strong>，點角色代碼可開啟該筆。
               要移除誤設的兼任，勾選後用下方的動作；<strong>「被指向」有數字的一樣鎖住</strong>，
               請先改指向再處理。
@@ -549,16 +552,16 @@
       </div>
 
       ${(sameName.length || crossRole.length) ? `
-        <div style="border-top:1px solid #e5e7eb; padding:12px 0 0; margin-top:8px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-          <span data-role="picked-count" style="font-size:13px; color:#666;">已勾選 0 筆</span>
-          <span style="font-size:12px; color:#999;">（②③ 區共用）</span>
+        <div style="border-top:1px solid var(--ar-line); padding:12px 0 0; margin-top:8px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+          <span data-role="picked-count" style="font-size:14px; color:var(--ar-text-2);">已勾選 0 筆</span>
+          <span style="font-size:13px; color:var(--ar-text-3);">（②③ 區共用）</span>
           <span style="flex:1;"></span>
           <button data-role="deactivate"
-            style="font-size:14px; padding:9px 20px; background:#fff; color:#333; border:1px solid #ccc; border-radius:6px; cursor:pointer;">
+            class="ar-btn ar-btn--secondary">
             停用勾選的記錄
           </button>
           <button data-role="delete"
-            style="font-size:14px; padding:9px 20px; background:#e74c3c; color:#fff; border:none; border-radius:6px; cursor:pointer;">
+            class="ar-btn ar-btn--danger">
             刪除勾選的記錄
           </button>
         </div>` : ''}
@@ -613,8 +616,8 @@
       const rows = [...picked].map((id) => recordById.get(id)).filter(Boolean);
       return `<div style="max-height:220px; overflow-y:auto; text-align:left; margin-top:10px;">` +
         rows.map((r) =>
-          `・${esc(r.roleName)}　<code style="font-size:12px;">${esc(r.roleId)}</code>` +
-          `　<span style="color:#888; font-size:12px;">記錄 ${esc(r.recordId)}／簽核者 ${r.holders.length} 人</span>`)
+          `・${esc(r.roleName)}　<code style="font-size:13px;">${esc(r.roleId)}</code>` +
+          `　<span style="color:var(--ar-text-3); font-size:13px;">記錄 ${esc(r.recordId)}／簽核者 ${r.holders.length} 人</span>`)
           .join('<br>') +
         `</div>`;
     };
@@ -627,7 +630,7 @@
         icon: 'warning',
         title: `永久刪除 ${ids.length} 筆角色記錄？`,
         html:
-          `<div style="text-align:left; color:#c0392b; font-weight:700;">` +
+          `<div style="text-align:left; color:var(--ar-danger-text); font-weight:700;">` +
           `kintone 沒有還原桶，刪除後無法復原。</div>` +
           `<div style="text-align:left; margin-top:8px;">若只是想讓它退場，建議改用「停用勾選的記錄」，` +
           `資料留著、隨時可以勾回來。</div>` +
@@ -635,7 +638,7 @@
         width: '680px',
         showCancelButton: true,
         confirmButtonText: '我確定，永久刪除',
-        confirmButtonColor: '#e74c3c',
+        confirmButtonColor: 'var(--ar-danger)',
         cancelButtonText: '取消',
         // 危險操作：預設焦點在取消，避免連按 Enter 誤刪
         focusCancel: true,

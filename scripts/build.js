@@ -11,6 +11,7 @@
  * 【變更履歷】
  *   2026-12-03  Jimmy  新增：npm run build 產生 dist/app-685.js、app-686.js、app-736.js
  *   2026-12-03  Jimmy  可帶 App ID 參數只打包指定的 App（npm run build -- 685）
+ *   2026-12-03  Jimmy  685／686／736 加上 core/10-ui-theme.js（共用畫面樣式）
  */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +37,7 @@ const CONFIG = Object.freeze({
         'core/07-role-picker.js',
         'core/08-directory.js',
         'core/09-tool-registry.js',
+        'core/10-ui-theme.js',
         'apps/role-definition/01-role-form-init.js',
         'apps/role-definition/02-field-display.js',
         'apps/role-definition/03-next-role-dropdown.js',
@@ -66,6 +68,7 @@ const CONFIG = Object.freeze({
         'core/07-role-picker.js',
         'core/08-directory.js',
         'core/09-tool-registry.js',
+        'core/10-ui-theme.js',
         'apps/employee-entry/01-entry-form-init.js',
         'apps/employee-entry/02-batch-import.js',
         'tools/02-simulator.js',
@@ -87,6 +90,7 @@ const CONFIG = Object.freeze({
         'core/06-route-engine.js',
         'core/07-role-picker.js',
         'core/09-tool-registry.js',
+        'core/10-ui-theme.js',
         'apps/form-route/01-route-form.js',
         'tools/10-status-generator.js',
       ],

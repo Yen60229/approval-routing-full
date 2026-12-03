@@ -20,10 +20,13 @@
  * 【依賴】
  *   - core/04-utils.js（Utils.safeHandler）
  *   - SweetAlert2（工具執行失敗時報錯）
+ *   - core/10-ui-theme.js（選單外觀：.ar-toolbar、.ar-menu-btn 等 class 與分組色調）
  *   ⚠️ 必須在所有 tools/*.js 之前載入（core 一律先載，自動滿足）
  *
  * 【變更履歷】
  *   2026-09-01  Jimmy/Claude  初版建立
+ *   2026-12-03  Jimmy/Claude  UI 改版：外觀改用 core/10 的共用樣式（膠囊按鈕、白色選單），
+ *                             分組顏色移到 core/10；選單項目可用鍵盤 Enter／空白鍵執行
  */
 (() => {
   'use strict';
@@ -33,10 +36,11 @@
   const CONTAINER_ID = 'ar-toolbar';
 
   const GROUPS = Object.freeze([
-    Object.freeze({ key: 'inspect',  label: '系統健檢', color: '#8e44ad', hint: '找出設定有問題的地方，並直接修正' }),
-    Object.freeze({ key: 'query',    label: '查詢', color: '#2980b9', hint: '只查看，不會改到任何資料' }),
-    Object.freeze({ key: 'maintain', label: '維護', color: '#16a085', hint: '一次建立或修改大量設定' }),
-    Object.freeze({ key: 'deploy',   label: '部署', color: '#b45309', hint: '把簽核流程設定寫進申請表單' }),
+    // 各組顏色在 core/10-ui-theme.js 的 GROUP_TONES，以 data-group 套用
+    Object.freeze({ key: 'inspect',  label: '系統健檢', hint: '找出設定有問題的地方，並直接修正' }),
+    Object.freeze({ key: 'query',    label: '查詢', hint: '只查看，不會改到任何資料' }),
+    Object.freeze({ key: 'maintain', label: '維護', hint: '一次建立或修改大量設定' }),
+    Object.freeze({ key: 'deploy',   label: '部署', hint: '把簽核流程設定寫進申請表單' }),
   ]);
 
   const GROUP_KEYS = new Set(GROUPS.map((g) => g.key));
@@ -50,7 +54,10 @@
    */
   let openPanel = null;
   const closeOpenPanel = () => {
-    if (openPanel) { openPanel.style.display = 'none'; openPanel = null; }
+    if (!openPanel) return;
+    openPanel.style.display = 'none';
+    openPanel.previousElementSibling?.setAttribute('aria-expanded', 'false');
+    openPanel = null;
   };
   document.addEventListener('click', closeOpenPanel);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOpenPanel(); });
@@ -124,59 +131,58 @@
 
     const bar = document.createElement('div');
     bar.id = CONTAINER_ID;
-    bar.style.cssText = 'display:inline-flex; gap:8px; margin-left:8px; vertical-align:middle;';
+    bar.className = 'ar-toolbar';
 
     const closeOpen = closeOpenPanel;
 
     for (const group of groups) {
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:relative; display:inline-block;';
+      wrap.className = 'ar-menu';
 
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.group = group.key;
       btn.textContent = `${group.label} ▾`;
       btn.title = group.hint;
-      btn.style.cssText =
-        `font-size:15px; padding:9px 18px; background:${group.color}; color:#fff; ` +
-        'border:none; border-radius:6px; cursor:pointer;';
+      btn.className = 'ar-menu-btn';
+      btn.setAttribute('aria-haspopup', 'true');
+      btn.setAttribute('aria-expanded', 'false');
 
-      // 深底白字：35-55 歲使用者反映純白底黑字對比不夠舒適。
-      // width 不設死值，讓面板依最長的那行文字自動撐開，字一律不換行（white-space:nowrap）——
-      // 換行會讓「說明」那行斷成兩截，年長使用者要多看一眼才會意。
+      // 白底選單、淡色框線；滑過的那一項換成該組的淡底色＋左側色條（樣式在 core/10）。
+      // 面板寬度依最長的那行自動撐開，字不換行——說明斷成兩截，年長使用者要多看一眼才會意。
       const panel = document.createElement('div');
-      panel.style.cssText =
-        'position:absolute; top:calc(100% + 6px); left:0; width:auto; white-space:nowrap; ' +
-        'background:#2d2d2d; border:1px solid #454545; border-radius:8px; ' +
-        'box-shadow:0 8px 28px rgba(0,0,0,.35); z-index:1000; display:none; overflow:hidden;';
+      panel.className = 'ar-menu-panel';
+      panel.dataset.group = group.key;
+      panel.style.display = 'none';
 
       panel.innerHTML = group.tools.map((t, i) => `
-        <div data-idx="${i}" role="button" tabindex="0"
-             style="padding:13px 20px; cursor:pointer; ${i ? 'border-top:1px solid rgba(255,255,255,.1);' : ''}">
-          <div style="font-size:17px; font-weight:700; color:#fff;">${esc(t.label)}</div>
-          ${t.hint ? `<div style="font-size:14px; color:#c9c9c9; margin-top:3px;">${esc(t.hint)}</div>` : ''}
+        <div class="ar-menu-item" data-idx="${i}" role="button" tabindex="0">
+          <div class="ar-menu-item__label">${esc(t.label)}</div>
+          ${t.hint ? `<div class="ar-menu-item__hint">${esc(t.hint)}</div>` : ''}
         </div>`).join('');
 
-      panel.addEventListener('mouseover', (e) => {
-        const row = e.target.closest('[data-idx]');
-        if (row) row.style.background = group.color;
-      });
-      panel.addEventListener('mouseout', (e) => {
-        const row = e.target.closest('[data-idx]');
-        if (row) row.style.background = '';
-      });
-      panel.addEventListener('click', (e) => {
-        const idx = e.target.closest('[data-idx]')?.dataset.idx;
+      const runAt = (row) => {
+        const idx = row?.dataset.idx;
         if (idx === undefined) return;
         closeOpen();
         runTool(group.tools[Number(idx)]);
+      };
+      panel.addEventListener('click', (e) => runAt(e.target.closest('[data-idx]')));
+      panel.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        runAt(e.target.closest('[data-idx]'));
       });
 
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const isOpen = panel.style.display === 'block';
         closeOpen();
-        if (!isOpen) { panel.style.display = 'block'; openPanel = panel; }
+        if (!isOpen) {
+          panel.style.display = 'block';
+          btn.setAttribute('aria-expanded', 'true');
+          openPanel = panel;
+        }
       });
 
       wrap.append(btn, panel);
