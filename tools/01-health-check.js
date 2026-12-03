@@ -7,7 +7,8 @@
  * 【問題類型】
  *   1. 循環鏈   — A→B→C→A，永遠走不到終點
  *   2. 斷鏈     — next_role_id 指向不存在的角色
- *   3. 孤立角色 — 沒有任何角色指向它（且不是任何員工的起點）
+ *   3. 孤立角色 — 沒有任何角色指向它（且不是任何員工的起點）；以關卡名稱為單位，
+ *                同名記錄有一筆被用到就整組不列
  *   4. 空 holder — 角色沒有設定任何簽核者
  *   5. 無終點   — 鏈深度超過上限
  *   6. 同名不一致 — 同名角色（＝同一關）的下一關／終點／簽核模式設定不同
@@ -26,6 +27,9 @@
  *                              六類問題的 role_id／角色名稱全部改成可點連結，直接開該筆
  *                              記錄的編輯頁（&mode=edit）。斷鏈的 next_role_id 指向不存在
  *                              的角色，查不到記錄編號時退回純文字，不給假連結
+ *   2026-12-03  Jimmy/Claude  孤立角色改以關卡名稱判斷（findOrphans）：同名記錄只有一筆被
+ *                              起點／下一關指到，其餘同名記錄原本被誤列（一般員工一次列出 259 筆）；
+ *                              686 起點改成分頁讀完，不再只讀前 500 筆
  *   2026-12-03  Jimmy/Claude  UI 改版：報告改用共用樣式，各類問題用左側色條＋筆數標籤區分輕重，
  *                              拿掉彩色圓點 emoji；標題改成「發現 N 個問題」
  */
@@ -39,6 +43,10 @@
 
   const MAX_DEPTH = 20;
 
+  const CONFIG = Object.freeze({
+    RECORD_PAGE: 500,   // records API 單次上限
+  });
+
   const esc = (s) => String(s ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -50,6 +58,61 @@
   // -------------------------------------------------------------------
   // 檢查邏輯
   // -------------------------------------------------------------------
+
+  /**
+   * 686 啟用中起點記錄的 entry_role_id，一頁一頁讀到完
+   * （原本只讀一次 limit 500，686 超過 500 筆時後面的人會被漏掉）
+   * @returns {Promise<Set<string>>}
+   */
+  const fetchEntryRoleIds = async () => {
+    const ids = new Set();
+    for (let offset = 0; ; offset += CONFIG.RECORD_PAGE) {
+      const { records } = await kintone.api(
+        kintone.api.url('/k/v1/records.json', true), 'GET', {
+          app: APP_ID.EMPLOYEE_ENTRY,
+          fields: [EF.ENTRY_ROLE_ID],
+          query: `${EF.IS_ACTIVE} in ("${CHECKBOX.ACTIVE}") limit ${CONFIG.RECORD_PAGE} offset ${offset}`,
+        },
+      );
+      records.forEach((r) => { if (r[EF.ENTRY_ROLE_ID].value) ids.add(r[EF.ENTRY_ROLE_ID].value); });
+      if (records.length < CONFIG.RECORD_PAGE) return ids;
+    }
+  };
+
+  /**
+   * 找出沒有人會用到的關卡（純函式，可測）
+   *
+   * 以「關卡名稱」為單位判斷：同名記錄是同一關（docs/對話脈絡.md §6.2、§6.3），
+   * 一關有幾個人就有幾筆，起點和下一關只會指到其中一筆（通常是最先建的）。
+   * 所以同名記錄只要有任何一筆被指成下一關或被當成起點，整組都算有人在用；
+   * 整組都沒有人指到，才列出來（每筆記錄各一列，方便點進去處理）。
+   * 沒有關卡名稱的記錄無從歸組，各自以代碼判斷。
+   *
+   * @param {Map<string, object>} roleMap role_id → 685 記錄
+   * @param {Set<string>} entryRoleIds 686 起點用到的 role_id
+   * @returns {Array<{roleId, roleName, recordId}>}
+   */
+  const findOrphans = (roleMap, entryRoleIds) => {
+    const keyOf = (roleId, rec) => rec[RF.ROLE_NAME].value || `#${roleId}`;
+
+    const usedIds = new Set(entryRoleIds);
+    for (const rec of roleMap.values()) {
+      if (rec[RF.NEXT_ROLE_ID].value) usedIds.add(rec[RF.NEXT_ROLE_ID].value);
+    }
+
+    const usedKeys = new Set();
+    for (const [roleId, rec] of roleMap) {
+      if (usedIds.has(roleId)) usedKeys.add(keyOf(roleId, rec));
+    }
+
+    const orphans = [];
+    for (const [roleId, rec] of roleMap) {
+      if (!usedKeys.has(keyOf(roleId, rec))) {
+        orphans.push({ roleId, roleName: rec[RF.ROLE_NAME].value, recordId: rec.$id.value });
+      }
+    }
+    return orphans;
+  };
 
   /**
    * 執行完整的角色表健檢
@@ -69,9 +132,6 @@
       inconsistent: [],   // 同名角色設定不一致
     };
 
-    // 被指向的角色 ID（用來找孤立角色）
-    const pointedTo = new Set();
-
     // role_id → 記錄編號，報告裡每個 role_id 都要能連到編輯頁。
     // 斷鏈的 next_role_id 指向不存在的角色，查不到就查不到，連結端要自己處理。
     const ridOf = (id) => roleMap.get(id)?.$id?.value ?? null;
@@ -81,9 +141,6 @@
       const isEnd = (rec[RF.IS_CHAIN_END].value ?? []).includes(CHECKBOX.CHAIN_END);
       const nextId = rec[RF.NEXT_ROLE_ID].value;
       const recordId = rec.$id.value;
-
-      // 追蹤被指向的角色
-      if (nextId) pointedTo.add(nextId);
 
       // 空 holder 檢查
       const holderType = rec[RF.HOLDER_TYPE].value;
@@ -145,24 +202,8 @@
       }
     }
 
-    // --- Pass 3：孤立角色（沒有任何角色指向它）---
-    // 同時查員工起點對照表，排除「是員工起點」的角色
-    const entryResp = await kintone.api(
-      kintone.api.url('/k/v1/records.json', true), 'GET', {
-        app: APP_ID.EMPLOYEE_ENTRY,
-        fields: [EF.ENTRY_ROLE_ID],
-        query: `${EF.IS_ACTIVE} in ("${CHECKBOX.ACTIVE}") limit 500`,
-      }
-    );
-    const entryRoleIds = new Set(
-      entryResp.records.map((r) => r[EF.ENTRY_ROLE_ID].value)
-    );
-
-    for (const [roleId, rec] of roleMap) {
-      if (!pointedTo.has(roleId) && !entryRoleIds.has(roleId)) {
-        issues.orphan.push({ roleId, roleName: rec[RF.ROLE_NAME].value, recordId: rec.$id.value });
-      }
-    }
+    // --- Pass 3：孤立角色（沒有任何關卡指向它、也不是任何員工的起點）---
+    issues.orphan = findOrphans(roleMap, await fetchEntryRoleIds());
 
     // --- Pass 4：同名角色設定一致性 ---
     // 同名 role_name 就是同一關（docs/對話脈絡.md §6.2、§6.3），
@@ -285,6 +326,9 @@
       confirmButtonText: '關閉',
     });
   };
+
+  // 純函式給測試用
+  window.ApprovalRouting.HealthCheckInternals = Object.freeze({ findOrphans });
 
   // 掛在共用工具列（core/09-tool-registry.js）的「inspect」群組，不再自己長一顆按鈕
   window.ApprovalRouting.ToolRegistry.register({
