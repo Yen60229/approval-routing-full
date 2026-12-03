@@ -10,6 +10,7 @@
  *
  * 【變更履歷】
  *   2026-12-03  Jimmy  新增：npm run build 產生 dist/app-685.js、app-686.js、app-736.js
+ *   2026-12-03  Jimmy  可帶 App ID 參數只打包指定的 App（npm run build -- 685）
  */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -125,11 +126,20 @@ const buildApp = async (appId, { name, files }) => {
   return { appId, name, count: files.length, kb: (Buffer.byteLength(output) / 1024).toFixed(1) };
 };
 
+// 指令列參數：沒給就全打包；給了 App ID（可多個）就只打包那幾個
+const pickTargets = (args) => {
+  if (args.length === 0) return Object.keys(CONFIG.APPS);
+  const unknown = args.filter((id) => !Object.hasOwn(CONFIG.APPS, id));
+  if (unknown.length) {
+    throw new Error(`不認得的 App ID：${unknown.join('、')}（可用：${Object.keys(CONFIG.APPS).join('、')}）`);
+  }
+  return [...new Set(args)];
+};
+
 const main = async () => {
+  const targets = pickTargets(process.argv.slice(2));
   await mkdir(path.join(ROOT, CONFIG.OUT_DIR), { recursive: true });
-  const results = await Promise.all(
-    Object.entries(CONFIG.APPS).map(([id, app]) => buildApp(id, app)),
-  );
+  const results = await Promise.all(targets.map((id) => buildApp(id, CONFIG.APPS[id])));
   results.forEach(({ appId, name, count, kb }) =>
     console.log(`✔ ${CONFIG.OUT_DIR}/app-${appId}.js  ${name}  ${count} 支檔案  ${kb} KB`));
 };
