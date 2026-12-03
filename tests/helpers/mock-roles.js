@@ -69,6 +69,7 @@ export const makeRouteStep = ({
   roleId           = '',
   stepSigningMode  = '',             // '' ＝ 沿用角色表
   stepState,                         // 指定角色段的關卡狀態；undefined ＝ 模擬 736 還沒加這個欄位
+  stepCondition,                     // 關卡條件（多行文字）；undefined ＝ 模擬 736 還沒加這個欄位
 }) => ({
   id: String(stepNo),
   value: {
@@ -79,7 +80,27 @@ export const makeRouteStep = ({
     role_id:             { value: roleId },
     step_signing_mode:   { value: stepSigningMode },
     ...(stepState !== undefined ? { step_state: { value: stepState } } : {}),
+    ...(stepCondition !== undefined ? { step_condition: { value: stepCondition } } : {}),
   },
+});
+
+/**
+ * 在角色集前面加上「申請人本人那一關」（ROLE_SELF）
+ *
+ * 起點一定是本人那一關，起點段的第 1 關一律不簽，所以 buildChain 的測試要多放這一關，
+ * 起點指 ROLE_SELF，第 1 個簽核者才會是 firstRoleId。
+ *
+ * @param {Object} roles - 角色集
+ * @param {string} firstRoleId - 本人那一關的下一關（第 1 個簽核者）
+ * @param {string} applicant - 申請人代碼（掛在 ROLE_SELF 上）
+ */
+export const withOwnRole = (roles, firstRoleId, applicant) => ({
+  ...roles,
+  ROLE_SELF: makeRole({
+    roleId: 'ROLE_SELF', roleName: '申請人本人那一關',
+    nextRoleId: firstRoleId,
+    holderType: '指定個人', holderUser: applicant,
+  }),
 });
 
 // ─── 常用測試角色集 ────────────────────────────────────────────────────────

@@ -14,6 +14,8 @@ import {
   ROLES_BROKEN,
   ROLES_EMPTY_HOLDER,
   ROLES_MIXED_SIGNING,
+  makeRole,
+  withOwnRole,
 } from './helpers/mock-roles.js';
 
 // 載入 IIFE（執行後掛上 window.ApprovalRouting.Engine）
@@ -21,6 +23,7 @@ await import('../core/03-chain-builder.js');
 
 const {
   getRole,
+  getAllRoles,
   getEntryRoleId,
   getGroupMembers,
   ensureFresh,
@@ -33,7 +36,11 @@ const Engine = () => window.ApprovalRouting.Engine;
 /** 設定 getRole 依照角色字典回傳 */
 const setupRoleMap = (roleMap) => {
   getRole.mockImplementation(async (id) => roleMap[id] ?? null);
+  getAllRoles.mockResolvedValue(new Map(Object.entries(roleMap)));
 };
+
+/** ROLES_3_STEPS 前面加上 yamada.taro 本人那一關，第 1 個簽核者是研發課課長 */
+const ROLES_3_STEPS_YAMADA = withOwnRole(ROLES_3_STEPS, 'ROLE_001', 'yamada.taro');
 
 /** 設定群組成員 */
 const setupGroupMembers = (membersMap) => {
@@ -54,8 +61,8 @@ beforeEach(() => {
 describe('buildChain()', () => {
 
   it('✅ 正常 3 關鏈：回傳 ok=true + 正確 chain 長度與內容', async () => {
-    getEntryRoleId.mockResolvedValue('ROLE_001');
-    setupRoleMap(ROLES_3_STEPS);
+    getEntryRoleId.mockResolvedValue('ROLE_SELF');
+    setupRoleMap(ROLES_3_STEPS_YAMADA);
     setupGroupMembers({
       'g_rd_section': ['chen.wei'],
       'g_ceo':        ['wang.ceo'],
@@ -118,7 +125,7 @@ describe('buildChain()', () => {
     setupGroupMembers({});
     getGroupMembers.mockResolvedValue([]);
 
-    const { ok, error } = await Engine().buildChain('user.loop');
+    const { ok, error } = await Engine().buildChain('user.a'); // ROLE_A 是 user.a 本人那一關
 
     expect(ok).toBe(false);
     expect(error).toContain('循環');
@@ -126,8 +133,8 @@ describe('buildChain()', () => {
   });
 
   it('✅ forceFresh=true：應呼叫 ensureFresh()（角色＋起點兩個快取都要清）', async () => {
-    getEntryRoleId.mockResolvedValue('ROLE_001');
-    setupRoleMap(ROLES_3_STEPS);
+    getEntryRoleId.mockResolvedValue('ROLE_SELF');
+    setupRoleMap(ROLES_3_STEPS_YAMADA);
     setupGroupMembers({ 'g_rd_section': ['chen.wei'], 'g_ceo': ['wang.ceo'] });
 
     await Engine().buildChain('yamada.taro', { forceFresh: true });
@@ -136,8 +143,8 @@ describe('buildChain()', () => {
   });
 
   it('✅ forceFresh 預設 false：不應呼叫 ensureFresh()', async () => {
-    getEntryRoleId.mockResolvedValue('ROLE_001');
-    setupRoleMap(ROLES_3_STEPS);
+    getEntryRoleId.mockResolvedValue('ROLE_SELF');
+    setupRoleMap(ROLES_3_STEPS_YAMADA);
     setupGroupMembers({ 'g_rd_section': ['chen.wei'], 'g_ceo': ['wang.ceo'] });
 
     await Engine().buildChain('yamada.taro');
@@ -146,8 +153,8 @@ describe('buildChain()', () => {
   });
 
   it('✅ holder 解析採 Promise.all 平行：getGroupMembers 應「同時」被呼叫', async () => {
-    getEntryRoleId.mockResolvedValue('ROLE_001');
-    setupRoleMap(ROLES_3_STEPS);
+    getEntryRoleId.mockResolvedValue('ROLE_SELF');
+    setupRoleMap(ROLES_3_STEPS_YAMADA);
 
     const callOrder = [];
     getGroupMembers.mockImplementation(async (code) => {
@@ -176,8 +183,8 @@ describe('buildChain()', () => {
   // ── docs/05 評估 #2：空簽核者不得放行 ──────────────────────────────────
 
   it('✅ 某一關沒有簽核者：ok=false，且錯誤訊息指出是第幾關、哪個角色', async () => {
-    getEntryRoleId.mockResolvedValue('ROLE_E1');
-    setupRoleMap(ROLES_EMPTY_HOLDER);
+    getEntryRoleId.mockResolvedValue('ROLE_SELF');
+    setupRoleMap(withOwnRole(ROLES_EMPTY_HOLDER, 'ROLE_E1', 'user.empty'));
     setupGroupMembers({});
 
     const { ok, chain, error } = await Engine().buildChain('user.empty');
@@ -189,8 +196,8 @@ describe('buildChain()', () => {
   });
 
   it('✅ 空簽核者在群組角色時同樣擋下（群組成員被清空）', async () => {
-    getEntryRoleId.mockResolvedValue('ROLE_001');
-    setupRoleMap(ROLES_3_STEPS);
+    getEntryRoleId.mockResolvedValue('ROLE_SELF');
+    setupRoleMap(ROLES_3_STEPS_YAMADA);
     // 第 1 關的群組被 IT 清空成員，第 3 關正常
     setupGroupMembers({ 'g_rd_section': [], 'g_ceo': ['wang.ceo'] });
 
@@ -204,8 +211,8 @@ describe('buildChain()', () => {
   // ── docs/05 評估 #3：signing_mode 快照 ────────────────────────────────
 
   it('✅ 子表格逐關帶入 signing_mode 快照，不是統一寫死', async () => {
-    getEntryRoleId.mockResolvedValue('ROLE_M1');
-    setupRoleMap(ROLES_MIXED_SIGNING);
+    getEntryRoleId.mockResolvedValue('ROLE_SELF');
+    setupRoleMap(withOwnRole(ROLES_MIXED_SIGNING, 'ROLE_M1', 'user.mixed'));
     setupGroupMembers({});
 
     const { ok, chain } = await Engine().buildChain('user.mixed');
@@ -213,6 +220,87 @@ describe('buildChain()', () => {
     expect(ok).toBe(true);
     expect(chain[0].value.signing_mode.value).toBe('任一人簽');
     expect(chain[1].value.signing_mode.value).toBe('全員會簽');
+  });
+
+});
+
+// ── 起點段的第 1 關（申請人本人那一關）──────────────────────────────────────
+
+describe('起點段的第 1 關（申請人本人那一關）', () => {
+
+  /** 本人那一關有兩筆同名記錄：一筆掛同事、一筆掛申請人（同名即同一關） */
+  const ROLES_SAME_NAME = {
+    ...ROLES_3_STEPS,
+    ROLE_S1: makeRole({ roleId: 'ROLE_S1', roleName: '研發課職員', nextRoleId: 'ROLE_001', holderType: '指定個人', holderUser: 'colleague' }),
+    ROLE_S2: makeRole({ roleId: 'ROLE_S2', roleName: '研發課職員', nextRoleId: 'ROLE_001', holderType: '指定個人', holderUser: 'yamada.taro' }),
+  };
+
+  beforeEach(() => setupGroupMembers({ g_rd_section: ['chen.wei'], g_ceo: ['wang.ceo'] }));
+
+  it('🔑 第 1 關是本人那一關，不簽：第 1 個簽核者是上一級', async () => {
+    getEntryRoleId.mockResolvedValue('ROLE_SELF');
+    setupRoleMap(ROLES_3_STEPS_YAMADA);
+
+    const { ok, chain } = await Engine().buildChain('yamada.taro');
+
+    expect(ok).toBe(true);
+    expect(chain.map((s) => s.value.step_name.value)).toEqual(['研發課課長', '研發部部長', '總經理']);
+    expect(chain[0].value.step_no.value).toBe('1');
+  });
+
+  it('🐛 起點那筆掛的是同事、同名另一筆掛本人 → 視為本人那一關，同事不會變成第 1 關', async () => {
+    // 修正前：起點記錄掛誰，第 1 關就是誰（實際資料 421 人中 206 人第 1 關是同關的同事）
+    getEntryRoleId.mockResolvedValue('ROLE_S1');
+    setupRoleMap(ROLES_SAME_NAME);
+
+    const { ok, chain } = await Engine().buildChain('yamada.taro');
+
+    expect(ok).toBe(true);
+    expect(chain[0].value.step_name.value).toBe('研發課課長');
+    expect(chain.flatMap((s) => s.value.expected_signers.value.map((u) => u.code))).not.toContain('colleague');
+  });
+
+  it('✅ 本人那一關是群組：申請人在群組裡就算本人那一關', async () => {
+    getEntryRoleId.mockResolvedValue('ROLE_001'); // 研發課課長（群組）本人送單
+    setupRoleMap(ROLES_3_STEPS);
+    setupGroupMembers({ g_rd_section: ['chen.wei'], g_ceo: ['wang.ceo'] });
+
+    const { ok, chain } = await Engine().buildChain('chen.wei');
+
+    expect(ok).toBe(true);
+    expect(chain.map((s) => s.value.step_name.value)).toEqual(['研發部部長', '總經理']);
+  });
+
+  it('🔑 起點不是本人那一關 → ok=false，不會無聲少簽一位上級', async () => {
+    getEntryRoleId.mockResolvedValue('ROLE_001'); // 起點設成課長，但申請人不在課長群組
+    setupRoleMap(ROLES_3_STEPS);
+
+    const { ok, chain, error } = await Engine().buildChain('yamada.taro');
+
+    expect(ok).toBe(false);
+    expect(chain).toHaveLength(0);
+    expect(error).toContain('研發課課長');
+    expect(error).toContain('不是本人所在的關卡');
+  });
+
+  it('✅ 個人型同名記錄有掛本人時，不查群組 API', async () => {
+    getEntryRoleId.mockResolvedValue('ROLE_S1');
+    setupRoleMap(ROLES_SAME_NAME);
+    getGroupMembers.mockClear();
+
+    await Engine().checkEntryRole('ROLE_S1', 'yamada.taro');
+
+    expect(getGroupMembers).not.toHaveBeenCalled();
+  });
+
+  it('✅ 本人就在終點（總經理送單）→ ok=true，沒有任何簽核關卡', async () => {
+    getEntryRoleId.mockResolvedValue('ROLE_003');
+    setupRoleMap(ROLES_3_STEPS);
+
+    const { ok, chain } = await Engine().buildChain('wang.ceo');
+
+    expect(ok).toBe(true);
+    expect(chain).toHaveLength(0);
   });
 
 });

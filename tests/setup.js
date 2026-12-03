@@ -95,6 +95,7 @@ const Config = Object.freeze({
     ROLE_ID:             'role_id',
     STEP_SIGNING_MODE:   'step_signing_mode',
     STEP_STATE:          'step_state',
+    STEP_CONDITION:      'step_condition',
   }),
   SEGMENT_TYPE_OPTIONS: Object.freeze({
     EMPLOYEE_CHAIN: '員工鏈段',

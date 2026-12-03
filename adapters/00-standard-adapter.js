@@ -54,6 +54,7 @@
  *                              駁回不改 reject_state），修正 GAIA_IL03 狀態變更失敗
  *   2026-10-29  Jimmy/Claude  送出／同意也不改 next_approvers，改由安全網在進入新關卡後
  *                              預先放好下一關的人，執行者每關只變更一次（避免重複通知）
+ *   2026-12-03  Jimmy/Claude  草稿存檔建鏈時帶入 record，路由的關卡條件（例如金額）才判斷得了
  *   2026-12-03  Jimmy/Claude  UI 改版：彈窗按鈕改用跟 685／686／736 同一個主色（申請 App 不載 core/10，
  *                              所以用 SweetAlert2 的 confirmButtonColor 直接指定，不注入樣式）
  */
@@ -311,7 +312,7 @@
 
       // forceFresh：這是正式送出，不能用可能過期的快取
       const { ok, chain, error } = await window.ApprovalRouting.buildChainForForm(
-        applicant, appId, { forceFresh: true }
+        applicant, appId, { forceFresh: true, record: rec }   // record：關卡條件（例如金額）要用
       );
 
       if (!ok) {

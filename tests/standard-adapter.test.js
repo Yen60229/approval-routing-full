@@ -305,13 +305,14 @@ describe('submit', () => {
     expect(event.record.next_state.value).toBe(HANDLER);
   });
 
-  it('✅ forceFresh：正式送出不吃過期快取', async () => {
+  it('✅ forceFresh：正式送出不吃過期快取，並帶申請單給關卡條件判斷', async () => {
     window.ApprovalRouting.buildChainForForm = vi.fn().mockResolvedValue({
       ok: true, chain: builtChain, error: null,
     });
-    await submitHandler({ record: draftRecord() });
+    const record = draftRecord();
+    await submitHandler({ record });
     expect(window.ApprovalRouting.buildChainForForm)
-      .toHaveBeenCalledWith('test.user', 1001, { forceFresh: true });
+      .toHaveBeenCalledWith('test.user', 1001, { forceFresh: true, record });
   });
 
   it('✅ 建鏈失敗 → event.error 擋下儲存', async () => {

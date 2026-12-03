@@ -5,14 +5,16 @@
  */
 import { describe, it, expect } from 'vitest';
 
+await import('../core/03-chain-builder.js');
+await import('../core/06-route-engine.js'); // parseCondition
 await import('../apps/form-route/01-route-form.js');
 
-const { validateRouteSteps } = window.ApprovalRouting.RouteFormInternals;
+const { validateRouteSteps, checkConditionFields } = window.ApprovalRouting.RouteFormInternals;
 
 const EMP = '員工鏈段';
 const FIX = '指定角色段';
 
-const row = ({ seg = '', roleId = '', stopAt = '', skip = [], mode = '', stepNo = '', state = '' } = {}) => ({
+const row = ({ seg = '', roleId = '', stopAt = '', skip = [], mode = '', stepNo = '', state = '', cond } = {}) => ({
   value: {
     step_no:             { value: stepNo },
     segment_type:        { value: seg },
@@ -21,6 +23,7 @@ const row = ({ seg = '', roleId = '', stopAt = '', skip = [], mode = '', stepNo 
     skip_title_levels:   { value: skip },
     step_signing_mode:   { value: mode },
     step_state:          { value: state },
+    ...(cond !== undefined ? { step_condition: { value: cond } } : {}),
   },
 });
 
@@ -115,6 +118,24 @@ describe('validateRouteSteps', () => {
     expect(e[0]).toContain('都指定了「部長」');
   });
 
+  it('✅ 截止職稱也在跳過清單，但後面接指定角色段 → 合法（簽到該職稱的前一關）', () => {
+    // 交際費：簽到總務部長的前一關（課長／次長／部長…因人而異），再指定總務課長、總務部長
+    const e = validateRouteSteps([
+      row({ seg: EMP, stopAt: '部長', skip: ['部長'] }),
+      row({ seg: FIX, roleId: 'ROLE_GA' }),
+    ], KNOWN);
+    expect(e).toEqual([]);
+  });
+
+  it('✅ 截止職稱也在跳過清單，後面只接員工鏈段 → 照樣擋', () => {
+    const e = validateRouteSteps([
+      row({ seg: EMP, stopAt: '部長', skip: ['部長'] }),
+      row({ seg: EMP, stopAt: '總經理' }),
+    ], KNOWN);
+    expect(e).toHaveLength(1);
+    expect(e[0]).toContain('前一關');
+  });
+
   it('✅ 跳過清單只含中間職稱 → 合法', () => {
     expect(validateRouteSteps([row({ seg: EMP, stopAt: '部長', skip: ['次長'] })], KNOWN)).toEqual([]);
   });
@@ -158,4 +179,55 @@ describe('validateRouteSteps', () => {
     ], KNOWN)).toEqual([]);
   });
 
+});
+
+describe('關卡條件', () => {
+  const GM = (cond) => row({ seg: FIX, roleId: 'ROLE_GA', cond });
+
+  it('格式正確 → 通過', () => {
+    expect(validateRouteSteps([GM('預定使用金額 > 100000')], KNOWN)).toEqual([]);
+  });
+
+  it('沒填條件、還沒加欄位 → 通過', () => {
+    expect(validateRouteSteps([GM(''), row({ seg: FIX, roleId: 'ROLE_ACC' })], KNOWN)).toEqual([]);
+  });
+
+  it('格式看不懂 → 擋，標出第幾列', () => {
+    const errs = validateRouteSteps([row({ seg: FIX, roleId: 'ROLE_ACC' }), GM('金額大於十萬')], KNOWN);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]).toMatch(/^第 2 列：/);
+    expect(errs[0]).toContain('看不懂');
+  });
+
+  it('> 後面不是數字 → 擋', () => {
+    const errs = validateRouteSteps([GM('預定使用金額 > 十萬')], KNOWN);
+    expect(errs[0]).toContain('要是數字');
+  });
+
+  describe('checkConditionFields（對照申請 App 欄位）', () => {
+    const PROPS = {
+      預定使用金額: { type: 'NUMBER' },
+      合計: { type: 'CALC' },
+      費用類別: { type: 'DROP_DOWN' },
+    };
+
+    it('數值、計算欄位比大小 → 通過', () => {
+      expect(checkConditionFields([GM('預定使用金額 > 100000'), GM('合計 >= 5')], PROPS)).toEqual([]);
+    });
+
+    it('欄位不存在 → 擋', () => {
+      const errs = checkConditionFields([GM('金額 > 100000')], PROPS);
+      expect(errs).toHaveLength(1);
+      expect(errs[0]).toContain('找不到');
+    });
+
+    it('下拉欄位比大小 → 擋；用 = 比對 → 通過', () => {
+      expect(checkConditionFields([GM('費用類別 > 1')], PROPS)[0]).toContain('不能用 > 比大小');
+      expect(checkConditionFields([GM('費用類別 = 交際費')], PROPS)).toEqual([]);
+    });
+
+    it('格式錯、沒條件的列略過（格式錯由 validateRouteSteps 報）', () => {
+      expect(checkConditionFields([GM('亂寫'), GM(''), row({ seg: EMP })], PROPS)).toEqual([]);
+    });
+  });
 });

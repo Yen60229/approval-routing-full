@@ -35,6 +35,13 @@
  *                              adapter 的讀取端一直是照 `row.value[...]` 寫的，兩邊本來就對不上
  *   2026-09-01  Jimmy/Claude  子表格欄位補上 `type`（只給 value 會被 kintone 判型別錯誤）；
  *                              空的 signed_at 改寫 null 而非空字串
+ *   2026-12-03  Jimmy/Claude  起點一定是申請人本人那一關，起點段的第 1 關一律不簽。
+ *                              原本只在「第 1 關即截止職稱」時才不簽，其餘情況第 1 關會落在
+ *                              本人或同關的同事身上（685/686 實際資料 421 人中 206 人是同事）。
+ *                              新增 checkEntryRole：起點不是本人那一關就擋下，不讓它少簽一位上級
+ *   2026-12-03  Jimmy/Claude  finalizeChain 去重：同一個人在鏈上簽兩次，只留後面那一關（Jimmy 決定）。
+ *                              某一關的簽核者全都在後面某一關裡，前面那一關就不簽。
+ *                              取代「連續兩關同一人兩關都留」（docs/06 §2.2 舊做法）
  */
 (() => {
   'use strict';
@@ -51,6 +58,7 @@
 
   const {
     getRole,
+    getAllRoles,
     getEntryRoleId,
     getGroupMembers,
     ensureFresh,
@@ -81,6 +89,45 @@
     const userVal = roleRecord[RF.HOLDER_USER].value;
     if (!userVal || userVal.length === 0) return [];
     return [userVal[0].code];
+  };
+
+  /**
+   * 檢查起點角色是不是申請人本人那一關
+   *
+   * 起點一定是本人所在的那一關，起點段的第 1 關因此一律不簽（見 walkSegment）。
+   * 686 設錯、起點指到別關時，照樣略過第 1 關會無聲少簽一位上級，所以在這裡擋下。
+   *
+   * 同名即同一關（docs/對話脈絡 §6.2），所以看的是所有同名記錄：
+   *   - 指定個人：有一筆掛的是申請人 → 是本人那一關
+   *   - 指定群組：申請人在群組裡 → 是本人那一關（個人型都沒中才查群組，省 API）
+   *
+   * @param {string} entryRoleId
+   * @param {string} employeeCode
+   * @returns {Promise<string|null>} 錯誤訊息；沒問題回 null。
+   *   起點角色不存在時回 null，交給 walkSegment 報「不存在或未啟用」，訊息格式一致
+   */
+  const checkEntryRole = async (entryRoleId, employeeCode) => {
+    const entryRole = await getRole(entryRoleId);
+    if (!entryRole) return null;
+
+    const name = entryRole[RF.ROLE_NAME].value;
+    const groupCodes = new Set();
+    for (const rec of (await getAllRoles()).values()) {
+      if (rec[RF.ROLE_NAME].value !== name) continue;
+      if (rec[RF.HOLDER_TYPE].value === HT.GROUP) {
+        const code = rec[RF.HOLDER_GROUP].value?.[0]?.code;
+        if (code) groupCodes.add(code);
+      } else if ((rec[RF.HOLDER_USER].value ?? []).some((u) => u.code === employeeCode)) {
+        return null;
+      }
+    }
+
+    for (const code of groupCodes) {
+      if ((await getGroupMembers(code)).includes(employeeCode)) return null;
+    }
+
+    return `員工 ${employeeCode} 的起點「${name}」不是本人所在的關卡，` +
+           `請 HR 到員工起點對照表改成本人那一關`;
   };
 
   /**
@@ -164,9 +211,10 @@
    * @param {string[]} [p.skipTitleLevels=[]]
    *   title_level 命中者照樣沿 next_role_id 往下走，只是不 push 進結果（跳關不是斷鏈，docs/06 §3.1）
    * @param {boolean} [p.isEntrySegment=true]
-   *   本段是否從**申請人自己的起點角色**開始。只有這種段才適用「第一關即截止職稱則不 push」
-   *   的規則（＝主管送單不用簽自己）。續接段（從前一段的 nextRoleId 往下走）的第一關
-   *   是貨真價實的上級簽核者，命中截止職稱仍要納入，否則會無聲少一個人。
+   *   本段是否從**申請人自己的起點角色**開始。起點就是申請人本人那一關，所以這種段的
+   *   第 1 關一律不 push（呼叫端要先用 checkEntryRole 確認起點真的是本人那一關）。
+   *   續接段（從前一段的 nextRoleId 往下走）的第一關是貨真價實的上級簽核者，一定要納入，
+   *   否則會無聲少一個人。
    * @param {number} [p.maxDepth=MAX_DEPTH]
    * @returns {Promise<{
    *   ok: boolean,
@@ -203,11 +251,11 @@
       const skipped = titleLevel !== null && skipTitleLevels.includes(titleLevel);
       const hitStop = stopAtTitleLevel !== null && titleLevel === stopAtTitleLevel;
 
-      // 「主管送單不用簽自己」：段的第一關就命中截止職稱 → 個人段為空
-      // （docs/06 §4 兩個待決點採提案傾向）
-      // ⚠️ 僅限「從申請人起點角色開始」的段。續接段的第一關是上級，命中截止職稱仍要簽。
-      const dropSelf = isEntrySegment && step === 1 && hitStop;
-      if (!skipped && !dropSelf) {
+      // 起點段的第 1 關是申請人本人那一關，不簽（申請人按送出就算本人確認過了）。
+      // 第 1 關剛好是截止職稱時（主管送自己的單），本段因此為空。
+      // ⚠️ 僅限「從申請人起點開始」的段。續接段的第一關是上級，一定要簽。
+      const isOwnStep = isEntrySegment && step === 1;
+      if (!skipped && !isOwnStep) {
         roleRecords.push(roleRecord);
       }
 
@@ -273,14 +321,35 @@
     const emptyError = findEmptyHolderError(roleRecords, holderLists);
     if (emptyError) return { ok: false, chain: [], error: emptyError };
 
-    // Phase 3：組裝（純 CPU，瞬間完成）
-    const chain = steps.map((s, idx) =>
-      assembleChainStep(
-        s.role, holderLists[idx], idx + 1, s.signingModeOverride,
+    // 同一個人簽兩次只留後面（例：MIS 次長兼總務部主管，主管鏈先走到 MIS 次長，
+    // 後面又指定總務部主管 → MIS 次長那一關不簽，留到總務部主管的位置簽）
+    const keep = dropRepeatedSigners(holderLists);
+
+    // Phase 3：組裝（純 CPU，瞬間完成）；關卡編號照留下來的重新排
+    const chain = [];
+    steps.forEach((s, idx) => {
+      if (!keep[idx]) return;
+      chain.push(assembleChainStep(
+        s.role, holderLists[idx], chain.length + 1, s.signingModeOverride,
         s.stepState ?? STATUS.APPROVING
-      )
-    );
+      ));
+    });
     return { ok: true, chain, error: null };
+  };
+
+  /**
+   * 決定哪幾關要留：某一關的簽核者全都在後面某一關裡 → 不留（同一個人只簽後面那次）
+   *
+   * 看「全都在」而不是「有交集」：群組關卡有好幾個人時，只有一個人重複就拿掉整關，
+   * 其他人那一關就沒人簽了。
+   *
+   * @param {Array<string[]>} holderLists - 每一關的簽核者代碼（已擋掉空的）
+   * @returns {boolean[]} 每一關要不要留
+   */
+  const dropRepeatedSigners = (holderLists) => {
+    const sets = holderLists.map((codes) => new Set(codes));
+    return sets.map((cur, i) =>
+      !sets.slice(i + 1).some((later) => [...cur].every((c) => later.has(c))));
   };
 
   // -------------------------------------------------------------------
@@ -316,6 +385,10 @@
       const entryRoleId = await getEntryRoleId(employeeCode);
       if (!entryRoleId) {
         return { ok: false, chain: [], error: `員工 ${employeeCode} 未設定起點角色` };
+      }
+      const entryError = await checkEntryRole(entryRoleId, employeeCode);
+      if (entryError) {
+        return { ok: false, chain: [], error: entryError };
       }
 
       // Phase 1：走結構（純快取讀取，無 API 呼叫）
@@ -447,6 +520,7 @@
     // 只維護這一份，不重寫第二套
     walkSegment,
     finalizeChain,
+    checkEntryRole,
     // P8 標準 adapter（adapters/00）的 detail.show 安全網要「跑到那一關才即時解析」，
     // 用的必須是同一套解析邏輯（群組展開、一筆記錄一個人），不另寫一份
     resolveHolders,

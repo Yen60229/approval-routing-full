@@ -33,6 +33,10 @@
  *                              （實際跑起來 X 那一關會被跳過、等於沒簽，但畫面上看不出來）
  *   2026-10-29  Jimmy/Claude  新增「關卡狀態」step_state（指定角色段可選簽核中／經辦人確認中）：
  *                              員工鏈段時淡化並重設為簽核中，submit 擋員工鏈段選經辦人確認中
+ *   2026-12-03  Jimmy/Claude  「簽到 X」＋「跳過 X」後面有接指定角色段時放行（＝簽到 X 的前一關，
+ *                              交際費用）；後面沒有指定角色段才擋
+ *   2026-12-03  Jimmy/Claude  新增「條件（符合才簽）」step_condition：存檔時檢查格式，
+ *                              並查申請 App 的欄位，擋下找不到的欄位、非數值欄位比大小
  */
 (() => {
   'use strict';
@@ -319,6 +323,9 @@
       errs.push(`「順序」欄有重複值（${dupes.join('、')}），關卡先後會不確定，請改成不重複的數字。`);
     }
 
+    // 引擎依 step_no 排序：全部有填就照 step_no，全部留空就照畫面順序（混填上面已經報錯）
+    const posOf = (i) => (filled.length === rows.length ? Number(stepNos[i]) : i);
+
     rows.forEach((row, idx) => {
       const n = idx + 1;
       const v = row.value || {};
@@ -334,13 +341,18 @@
         if (stepState === ST.HANDLER) {
           errs.push(`第 ${n} 列：員工鏈段是主管簽核，「關卡狀態」請選「${ST.APPROVING}」。`);
         }
-        // 「簽到 X 為止」＋「跳過 X」是自相矛盾的設定：引擎走到 X 就停，但 X 在跳過
-        // 清單裡所以不列入簽核——結果等同「簽到 X 的前一關為止」，卻讓人看不出來。
-        // 真要那個效果，直接把截止職稱設成前一關即可。
-        if (stopAt && skip.includes(stopAt)) {
+        // 「簽到 X 為止」＋「跳過 X」＝「簽到 X 的前一關為止」（X 走到但不簽）。
+        // 前一關是誰因人而異（課長、次長、部長…），沒辦法改設成固定的截止職稱，
+        // 所以這個寫法有正當用途：後面再接指定角色段，例如交際費簽到總務部長的前一關，
+        // 再依序指定總務課長、總務部主管、總務部長。
+        // 但後面沒有指定角色段時，多半是想「簽到 X」卻誤勾跳過，X 會無聲沒簽（實測踩過），照樣擋。
+        const hasLaterFixed = rows.some((r, j) =>
+          posOf(j) > posOf(idx) && r.value?.[RSF.SEGMENT_TYPE]?.value === SEG.FIXED_ROLE);
+        if (stopAt && skip.includes(stopAt) && !hasLaterFixed) {
           errs.push(
             `第 ${n} 列：「簽到職稱為止」與「跳過的職稱」都指定了「${stopAt}」，` +
-            `這樣那一關會被跳過、等於沒簽。請從「跳過的職稱」移除它。`
+            `這樣那一關會被跳過、等於沒簽。請從「跳過的職稱」移除它；` +
+            `如果是要簽到「${stopAt}」的前一關，後面要再接指定角色段。`
           );
         }
         // 註：舊的編號狀態模型不接受員工鏈段選「全員會簽」（位置浮動、生不出對應的 ALL 狀態）。
@@ -356,8 +368,51 @@
       } else {
         errs.push(`第 ${n} 列：請選擇「段類型」。`);
       }
+
+      // 關卡條件：格式錯就擋，免得送單時才發現
+      const parsed = parseRowCondition(row);
+      if (parsed && !parsed.ok) errs.push(`第 ${n} 列：${parsed.error}`);
     });
 
+    return errs;
+  };
+
+  /**
+   * 解析一列的關卡條件；沒填條件或還沒加欄位回 null
+   * parseCondition 在 core/06（736 上傳順序在本檔之前），延遲取用
+   */
+  const parseRowCondition = (row) => {
+    const text = String(row.value?.[RSF.STEP_CONDITION]?.value ?? '').trim();
+    if (!text) return null;
+    return window.ApprovalRouting.RouteEngine.parseCondition(text);
+  };
+
+  /** 可以比大小的欄位型別 */
+  const NUMERIC_FIELD_TYPES = Object.freeze(['NUMBER', 'CALC']);
+
+  /**
+   * 檢查條件用到的欄位在申請 App 有沒有、能不能比大小（純函式，供測試）
+   *
+   * 子表格裡的欄位不在 properties 第一層，會被當成找不到——引擎也只讀第一層，剛好一致。
+   *
+   * @param {Array} rows - route_steps.value
+   * @param {Object} props - 申請 App 的 /k/v1/app/form/fields.json 的 properties
+   * @returns {string[]} 錯誤訊息
+   */
+  const checkConditionFields = (rows, props) => {
+    const errs = [];
+    (rows || []).forEach((row, idx) => {
+      const parsed = parseRowCondition(row);
+      if (!parsed?.ok) return; // 沒條件或格式錯（格式錯 validateRouteSteps 已報）
+      for (const { field, op } of parsed.conds) {
+        const prop = props[field];
+        if (!prop) {
+          errs.push(`第 ${idx + 1} 列：條件用到的「${field}」在申請表單裡找不到，請確認欄位代碼。`);
+        } else if (!['=', '!='].includes(op) && !NUMERIC_FIELD_TYPES.includes(prop.type)) {
+          errs.push(`第 ${idx + 1} 列：「${field}」不是數值或計算欄位，不能用 ${op} 比大小。`);
+        }
+      }
+    });
     return errs;
   };
 
@@ -389,8 +444,22 @@
         /* 查詢失敗 → 只驗結構、不驗存在性 */
       }
 
-      for (const msg of validateRouteSteps(event.record[RTF.ROUTE_STEPS].value, known)) {
+      const rows = event.record[RTF.ROUTE_STEPS].value;
+      for (const msg of validateRouteSteps(rows, known)) {
         pushSubmitError(event, msg);
+      }
+
+      // 有條件才去查申請 App 的欄位；查不到（App ID 錯、沒權限）只略過，不擋存檔
+      const formAppId = event.record[RTF.FORM_APP_ID]?.value;
+      if (formAppId && rows.some((r) => parseRowCondition(r)?.ok)) {
+        try {
+          const { properties } = await kintoneApi('/k/v1/app/form/fields.json', 'GET', { app: formAppId });
+          for (const msg of checkConditionFields(rows, properties)) {
+            pushSubmitError(event, msg);
+          }
+        } catch (err) {
+          console.warn('[ApprovalRouting] 關卡條件欄位檢查略過：', err?.message || err);
+        }
       }
       return flushSubmitErrors(event);
     })
@@ -398,5 +467,5 @@
 
   // 供測試
   window.ApprovalRouting = window.ApprovalRouting || {};
-  window.ApprovalRouting.RouteFormInternals = Object.freeze({ validateRouteSteps });
+  window.ApprovalRouting.RouteFormInternals = Object.freeze({ validateRouteSteps, checkConditionFields });
 })();
