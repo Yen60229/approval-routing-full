@@ -68,6 +68,7 @@ export const makeRouteStep = ({
   skipTitleLevels  = [],
   roleId           = '',
   stepSigningMode  = '',             // '' ＝ 沿用角色表
+  stepState,                         // 指定角色段的關卡狀態；undefined ＝ 模擬 736 還沒加這個欄位
 }) => ({
   id: String(stepNo),
   value: {
@@ -77,6 +78,7 @@ export const makeRouteStep = ({
     skip_title_levels:   { value: skipTitleLevels },
     role_id:             { value: roleId },
     step_signing_mode:   { value: stepSigningMode },
+    ...(stepState !== undefined ? { step_state: { value: stepState } } : {}),
   },
 });
 

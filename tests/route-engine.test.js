@@ -406,6 +406,41 @@ describe('step_signing_mode 覆寫', () => {
 
 });
 
+// ── 指定角色段的關卡狀態（step_state）──────────────────────────────────────
+
+describe('指定角色段的關卡狀態', () => {
+
+  beforeEach(() => setupRoleMap(ROLES_ROUTE_ALL));
+
+  const stateOf = async (step) => {
+    getRouteConfig.mockResolvedValue(makeRouteConfig({ formAppId: 1001, steps: [step] }));
+    const { ok, chain } = await RE().buildChainForForm('emp', 1001);
+    expect(ok).toBe(true);
+    return chain[0].value.step_state.value;
+  };
+
+  it('🔑 選「經辦人確認中」→ 停在經辦人確認中', async () => {
+    expect(await stateOf({ segmentType: FIX, roleId: 'ROLE_ACC', stepState: '經辦人確認中' }))
+      .toBe('經辦人確認中');
+  });
+
+  it('🔑 選「簽核中」→ 停在簽核中（指定的部長、主管）', async () => {
+    expect(await stateOf({ segmentType: FIX, roleId: 'ROLE_ACC', stepState: '簽核中' })).toBe('簽核中');
+  });
+
+  it('✅ 沒選、或 736 還沒加這個欄位 → 簽核中', async () => {
+    expect(await stateOf({ segmentType: FIX, roleId: 'ROLE_ACC', stepState: '' })).toBe('簽核中');
+    expect(await stateOf({ segmentType: FIX, roleId: 'ROLE_ACC' })).toBe('簽核中');
+  });
+
+  it('✅ 全員會簽優先：選了經辦人確認中也停在會簽中', async () => {
+    expect(await stateOf({
+      segmentType: FIX, roleId: 'ROLE_ACC', stepState: '經辦人確認中', stepSigningMode: '全員會簽',
+    })).toBe('會簽中');
+  });
+
+});
+
 // ── forceFresh ──────────────────────────────────────────────────────────────
 
 describe('forceFresh', () => {

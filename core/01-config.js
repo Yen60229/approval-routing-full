@@ -23,6 +23,10 @@
  *   2026-09-01  Jimmy/Claude  狀態模型改版（Jimmy 實測確認 kintone 允許動作自迴圈）：
  *                              簽核中(1..K) 編號改為固定 6 狀態，K 的概念消失。
  *                              新增 ADAPTER_FIELDS.NEXT_STATE 與 CHAIN_FIELDS.STEP_STATE
+ *   2026-10-29  Jimmy/Claude  新增 ADAPTER_FIELDS.NEXT_APPROVERS：流程執行者改指定這欄
+ *                              （放下一關的人），current_approvers 改為純顯示
+ *   2026-10-29  Jimmy/Claude  新增 ROUTE_STEP_FIELDS.STEP_STATE：指定角色段可選停在
+ *                              簽核中或經辦人確認中（指定角色不一定是經辦）
  */
 (() => {
   'use strict';
@@ -97,6 +101,9 @@
     SKIP_TITLE_LEVELS:   'skip_title_levels',    // 複選 MULTI_SELECT（員工鏈段）：沿鏈經過但不簽的職稱，值為字串陣列
     ROLE_ID:             'role_id',              // 文字（指定角色段）：指定角色
     STEP_SIGNING_MODE:   'step_signing_mode',    // 單選：段的簽核模式（空＝沿用角色表）
+    // 單選（指定角色段）：關卡停在哪個狀態——簽核中（部長、主管等）／經辦人確認中（經辦）。
+    // 空或欄位不存在＝簽核中。員工鏈段固定簽核中，不看這欄。全員會簽一律會簽中，也不看這欄。
+    STEP_STATE:          'step_state',
   });
 
   /** route_steps.segment_type 選項值 */
@@ -121,7 +128,11 @@
   /** 申請 App 規約欄位（P8 標準 adapter，每個申請 App 都要埋）— 規格見 docs/02 */
   const ADAPTER_FIELDS = Object.freeze({
     APPROVER_CHAIN:    'approver_chain',    // 子表格（＝ CHAIN_FIELDS.TABLE）
-    CURRENT_APPROVERS: 'current_approvers', // 使用者選擇（多選）：原生流程所有簽核狀態的執行者來源
+    CURRENT_APPROVERS: 'current_approvers', // 使用者選擇（多選）：目前這關該簽的人（顯示用）
+    // 使用者選擇（多選）：**按下「同意」之後下一關的人**，三個簽核狀態的執行者都指定這欄。
+    // kintone 用按鈕按下「前」的欄位值決定下一個狀態的執行者，所以這欄要事先放好下一關；
+    // 放目前這關的人會讓自迴圈時執行者停在同一個人身上。最後一關時為空（核決不設執行者）。
+    NEXT_APPROVERS:    'next_approvers',
     CURRENT_STEP:      'current_step',      // 數值：目前第幾關（0＝尚未進入簽核）
     TOTAL_STEPS:       'total_steps',       // 數值：鏈總長，顯示「第 3 / 5 關」用
     // 文字（單行）：**按下「同意」之後要去哪個狀態**，值必為 STATUS_TEMPLATE 的其中一個。
@@ -150,13 +161,14 @@
    *   - 每個申請 App 的 status.json **逐字元相同**，產生器退化成「貼同一份」
    *
    * 狀態名絕不綁職稱（不寫「課長審核中」），否則又回到舊系統把組織寫進設定的老路。
-   * 「簽核中」對應員工鏈段的關卡、「經辦人確認中」對應指定角色段的關卡——
+   * 「簽核中」是主管類的關卡（員工鏈段，以及選了簽核中的指定角色段），
+   * 「經辦人確認中」是經辦類的關卡（指定角色段選了經辦人確認中）——
    * 使用者看得出「卡在主管」還是「卡在經辦」，而這兩者都不綁特定的人或單位。
    */
   const STATUS_TEMPLATE = Object.freeze({
     DRAFT:     '草稿',
-    APPROVING: '簽核中',        // 員工鏈段的關卡（任一人簽）
-    HANDLER:   '經辦人確認中',  // 指定角色段的關卡（任一人簽）
+    APPROVING: '簽核中',        // 主管類關卡（任一人簽）
+    HANDLER:   '經辦人確認中',  // 經辦類關卡（任一人簽），由 736 route_steps.step_state 指定
     COSIGNING: '會簽中',        // 需要全員會簽的關卡，不分段類型
     REJECTED:  '駁回',
     DECIDED:   '核決',          // 終態：全部簽完

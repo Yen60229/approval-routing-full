@@ -46,11 +46,12 @@ describe('buildStatusJson — 狀態', () => {
     expect(Object.values(p.states).map((s) => s.index)).toEqual(['0', '1', '2', '3', '4', '5', '6']);
   });
 
-  it('🔑 三個簽核狀態的執行者掛 current_approvers（FIELD_ENTITY，不是 CUSTOM_FIELD）', () => {
+  it('🔑 三個簽核狀態的執行者掛 next_approvers（FIELD_ENTITY，不是 CUSTOM_FIELD）', () => {
+    // kintone 用按下前的值決定新狀態執行者，所以要掛「下一關的人」，不是目前這關
     const p = build();
     for (const name of [APPROVING, HANDLER, COSIGNING]) {
       expect(p.states[name].assignee.entities).toEqual([
-        { entity: { type: 'FIELD_ENTITY', code: 'current_approvers' }, includeSubs: false },
+        { entity: { type: 'FIELD_ENTITY', code: 'next_approvers' }, includeSubs: false },
       ]);
     }
   });

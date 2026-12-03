@@ -8,7 +8,7 @@
  * 4. 載入時比對 stop_at_title_level／skip_title_levels 選項與 685 title_level 是否同步（不一致警告）
  *
  * 【子表格 DOM 定位】不寫死欄位 ID。每個 <tr> 內的儲存格用 `control-<型別>-field-gaia`
- *   class 分類；兩個 single_check（段類型／簽核模式）再用 radio 的 value 區分。
+ *   class 分類；三個 single_check（段類型／簽核模式／關卡狀態）再用 radio 的 value 區分。
  *   欄位重建 ID 會變、但型別與選項不會，故此法比寫死 ID 穩。
  *
  * 【影響的欄位】
@@ -31,6 +31,8 @@
  *                              會簽關卡停在專屬的「會簽中」狀態，與位置無關）
  *   2026-09-01  Jimmy/Claude  validateRouteSteps 擋下「簽到 X 為止」＋「跳過 X」的矛盾設定
  *                              （實際跑起來 X 那一關會被跳過、等於沒簽，但畫面上看不出來）
+ *   2026-10-29  Jimmy/Claude  新增「關卡狀態」step_state（指定角色段可選簽核中／經辦人確認中）：
+ *                              員工鏈段時淡化並重設為簽核中，submit 擋員工鏈段選經辦人確認中
  */
 (() => {
   'use strict';
@@ -41,6 +43,7 @@
     ROUTE_FIELDS: RTF,
     ROUTE_STEP_FIELDS: RSF,
     SEGMENT_TYPE_OPTIONS: SEG,
+    STATUS_TEMPLATE: ST,
   } = window.ApprovalRouting.Config;
 
   const { getAllRoles } = window.ApprovalRouting.ApiClient;
@@ -101,9 +104,9 @@
     cell?.querySelector('input[type="radio"]:checked')?.value || '';
 
   /**
-   * 把一個 <tr> 的六個儲存格依型別分類
+   * 把一個 <tr> 的七個儲存格依型別分類
    * @param {HTMLElement} tr
-   * @returns {{stepNo, segType, stopAt, skip, roleId, signMode} | null}
+   * @returns {{stepNo, segType, stopAt, skip, roleId, signMode, stepState} | null}
    */
   const classifyCells = (tr) => {
     const out = {};
@@ -116,6 +119,7 @@
       else if (c.includes('control-single_check-field-gaia')) {
         const vals = [...ctrl.querySelectorAll('input[type="radio"]')].map((r) => r.value);
         if (vals.includes(SEG.EMPLOYEE_CHAIN)) out.segType = ctrl;
+        else if (vals.includes(ST.HANDLER)) out.stepState = ctrl;
         else out.signMode = ctrl;
       }
     });
@@ -137,6 +141,7 @@
     setDimmed(cells.stopAt, !isEmp);
     setDimmed(cells.skip, !isEmp);
     setDimmed(cells.roleId, !isFix);
+    setDimmed(cells.stepState, !isFix);
   };
 
   /** 目前 <tr> 在 tbody 中的索引（對應 record.route_steps.value 的順序） */
@@ -161,6 +166,10 @@
     if (seg === SEG.EMPLOYEE_CHAIN) {
       // 簽核模式不必清：兩種段類型都能選「全員會簽」（會簽關卡停在專屬的「會簽中」狀態）
       if (v[RSF.ROLE_ID].value) { v[RSF.ROLE_ID].value = ''; dirty = true; }
+      // 員工鏈段固定停在簽核中；欄位還沒加到 736 時 v[RSF.STEP_STATE] 不存在，跳過
+      if (v[RSF.STEP_STATE] && v[RSF.STEP_STATE].value === ST.HANDLER) {
+        v[RSF.STEP_STATE].value = ST.APPROVING; dirty = true;
+      }
     } else if (seg === SEG.FIXED_ROLE) {
       if (v[RSF.STOP_AT_TITLE_LEVEL].value) { v[RSF.STOP_AT_TITLE_LEVEL].value = ''; dirty = true; }
       if ((v[RSF.SKIP_TITLE_LEVELS].value || []).length) { v[RSF.SKIP_TITLE_LEVELS].value = []; dirty = true; }
@@ -318,9 +327,13 @@
       const stopAt = v[RSF.STOP_AT_TITLE_LEVEL]?.value || '';
       const skip = v[RSF.SKIP_TITLE_LEVELS]?.value || [];
       const mode = v[RSF.STEP_SIGNING_MODE]?.value || '';
+      const stepState = v[RSF.STEP_STATE]?.value || '';
 
       if (seg === SEG.EMPLOYEE_CHAIN) {
         if (roleId) errs.push(`第 ${n} 列：員工鏈段不需要「指定角色」，請清空。`);
+        if (stepState === ST.HANDLER) {
+          errs.push(`第 ${n} 列：員工鏈段是主管簽核，「關卡狀態」請選「${ST.APPROVING}」。`);
+        }
         // 「簽到 X 為止」＋「跳過 X」是自相矛盾的設定：引擎走到 X 就停，但 X 在跳過
         // 清單裡所以不列入簽核——結果等同「簽到 X 的前一關為止」，卻讓人看不出來。
         // 真要那個效果，直接把截止職稱設成前一關即可。

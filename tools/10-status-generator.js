@@ -54,6 +54,8 @@
  *   2026-09-01  Jimmy/Claude  實測 PUT 打出兩條官方文件未載明的平台規則（見上方 6、7）：
  *                              初始狀態 type 固定 ONE、SECONDARY 必須帶 executableUser。
  *                              兩者都補進 validateStatusPayload，PUT 前就擋下
+ *   2026-10-29  Jimmy/Claude  簽核狀態的執行者改指定 next_approvers（下一關的人），
+ *                              修正自迴圈時執行者停在同一個人身上
  */
 (() => {
   'use strict';
@@ -130,11 +132,11 @@
         // 終態不設執行者：設了會讓那個人的「待處理」清單一直掛著已結案的單
         return { type: 'ANY', entities: [] };
       }
-      // 三個簽核狀態：執行者來自 current_approvers 欄位（權威來源是「更新執行者 API」，
-      // 這裡是原生流程的 fallback，見 docs/06 §5.3）
+      // 三個簽核狀態：執行者來自 next_approvers 欄位。kintone 用按鈕按下「前」的值
+      // 決定新狀態的執行者，adapter 會事先在這欄放好下一關的人（見 Config.NEXT_APPROVERS）
       return {
         type: name === ST.COSIGNING ? 'ALL' : 'ANY',
-        entities: [entityOf('FIELD_ENTITY', AF.CURRENT_APPROVERS)],
+        entities: [entityOf('FIELD_ENTITY', AF.NEXT_APPROVERS)],
       };
     };
 

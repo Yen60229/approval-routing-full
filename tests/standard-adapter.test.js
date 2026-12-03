@@ -67,7 +67,8 @@ const makeRecord = ({ status = APPROVING, currentStep = 1, chain = defaultChain(
   作業者:    { type: 'STATUS_ASSIGNEE', value: assignees.map((code) => ({ code })) },
   approver_chain:    { type: 'SUBTABLE', value: chain },
   current_approvers: { type: 'USER_SELECT', value: [{ code: 'user.p1' }] },
-  current_step:      { type: 'NUMBER', value: String(currentStep) },
+  next_approvers:    { type: 'USER_SELECT', value: [{ code: 'user.p2' }] },
+  current_step:     { type: 'NUMBER', value: String(currentStep) },
   total_steps:       { type: 'NUMBER', value: String(chain.length) },
   next_state:        { type: 'SINGLE_LINE_TEXT', value: APPROVING },
   reject_state:      { type: 'SINGLE_LINE_TEXT', value: REJECTED },
@@ -228,10 +229,16 @@ describe('findBuiltIn / hasAdapterFields / sameMembers / chainRow', () => {
     expect(findBuiltIn({}, 'STATUS')).toBeNull();
   });
 
-  it('✅ 六個規約欄位齊全才算數', () => {
+  it('✅ 七個規約欄位齊全才算數', () => {
     expect(hasAdapterFields(makeRecord())).toBe(true);
     const missing = makeRecord();
     delete missing.next_state;
+    expect(hasAdapterFields(missing)).toBe(false);
+  });
+
+  it('🔒 少了 next_approvers 也算沒埋齊（沒有它下一關的執行者會錯）', () => {
+    const missing = makeRecord();
+    delete missing.next_approvers;
     expect(hasAdapterFields(missing)).toBe(false);
   });
 
@@ -256,6 +263,7 @@ describe('submit', () => {
     const r = makeRecord({ status: '草稿', currentStep: 0 });
     r.approver_chain.value = [];
     r.current_approvers.value = [];
+    r.next_approvers.value = [];
     r.total_steps.value = '';
     r.next_state.value = '';
     return r;
@@ -280,6 +288,8 @@ describe('submit', () => {
     expect(event.record.current_step.value).toBe('0'); // 送出動作才推到 1
     // kintone 解析執行者與 filterCond 讀的都是按鈕按下前的值，所以這兩個要先放好
     expect(event.record.current_approvers.value).toEqual([{ code: 'user.p1' }]);
+    // 送出鈕按下後要進第 1 關 → 執行者來源 next_approvers 放第 1 關的人
+    expect(event.record.next_approvers.value).toEqual([{ code: 'user.p1' }]);
     expect(event.record.next_state.value).toBe(APPROVING);
     expect(event.record.reject_state.value).toBe(REJECTED);
   });
@@ -354,21 +364,76 @@ describe('process.proceed', () => {
     action: { value: action },
   });
 
-  it('🔑 自迴圈推進：簽核中的第 1 關同意 → 第 2 關，next_state 仍是簽核中', async () => {
+  it('🔑 自迴圈推進：簽核中的第 1 關同意 → 第 2 關，reject_state 照算', async () => {
+    getRouteConfig.mockResolvedValue({ reject_target: { value: '退回上一關' } });
     const event = evt('同意', { currentStep: 1 });
     await proceedHandler(event);
 
     expect(event.record.current_step.value).toBe('2');
     expect(event.record.current_approvers.value).toEqual([{ code: 'holder.ROLE_P2' }]);
-    expect(event.record.next_state.value).toBe(HANDLER); // 第 3 關是經辦
+    expect(event.record.reject_state.value).toBe(APPROVING); // 退回第 1 關（簽核中）
   });
 
-  it('✅ 倒數第二關同意 → next_state 變核決', async () => {
+  it('🔒 同意不改 next_state：kintone 會用改完的值再驗條件，對不上回 GAIA_IL03', async () => {
+    // 第 1 關同意後，下一步本該是經辦，但這欄是「同意 → 簽核中」這條的條件，動作中不能改
+    const event = evt('同意', { currentStep: 1 });
+    await proceedHandler(event);
+    expect(event.record.next_state.value).toBe(APPROVING);
+  });
+
+  it('🔒 駁回不改 reject_state（同理），next_state 可以改', async () => {
+    getRouteConfig.mockResolvedValue({ reject_target: { value: '退回上一關' } });
+    const event = evt('駁回', { currentStep: 3 });
+    event.record.reject_state.value = APPROVING;
+    await proceedHandler(event);
+
+    expect(event.record.reject_state.value).toBe(APPROVING); // 不動
+    expect(event.record.next_state.value).toBe(HANDLER);
+  });
+
+  it('🔑 同意不改 next_approvers：按下前後同一組人，執行者只換一次', async () => {
+    // 改成再下一關的人，kintone 可能先指給錯的人、安全網再換回來，變更兩次、通知兩次
+    const event = evt('同意', { currentStep: 1 });
+    await proceedHandler(event);
+
+    expect(event.record.current_approvers.value).toEqual([{ code: 'holder.ROLE_P2' }]);
+    expect(event.record.next_approvers.value).toEqual([{ code: 'user.p2' }]); // 原值不動
+  });
+
+  it('✅ 駁回退回上一關：next_approvers 改成要退回那關的人', async () => {
+    getRouteConfig.mockResolvedValue({ reject_target: { value: '退回上一關' } });
+    const event = evt('駁回', { currentStep: 3 });
+    await proceedHandler(event);
+    expect(event.record.next_approvers.value).toEqual([{ code: 'holder.ROLE_P2' }]);
+  });
+
+  it('✅ 倒數第二關同意 → 推進到最後一關（next_state／next_approvers 由安全網之後補）', async () => {
     const event = evt('同意', { currentStep: 2 });
     await proceedHandler(event);
 
     expect(event.record.current_step.value).toBe('3');
-    expect(event.record.next_state.value).toBe(DECIDED);
+    expect(event.record.next_approvers.value).toEqual([{ code: 'user.p2' }]);
+  });
+
+  it('✅ 送出 → 第 1 關的人顯示、next_approvers 維持 submit 放好的第 1 關', async () => {
+    const event = evt('送出', { status: '草稿', currentStep: 0 });
+    event.record.next_approvers.value = [{ code: 'user.p1' }];
+    await proceedHandler(event);
+
+    expect(event.record.current_step.value).toBe('1');
+    expect(event.record.current_approvers.value).toEqual([{ code: 'holder.ROLE_P1' }]);
+    expect(event.record.next_approvers.value).toEqual([{ code: 'user.p1' }]);
+  });
+
+  it('✅ 再下一關沒有簽核者也不擋這次簽核（輪到它時才擋）', async () => {
+    getRole.mockImplementation(async (id) =>
+      id === 'ROLE_ACC' ? roleRec(id, '') : roleRec(id, `holder.${id}`));
+
+    const event = evt('同意', { currentStep: 1 });
+    await proceedHandler(event);
+
+    expect(event.error).toBeUndefined();
+    expect(event.record.current_step.value).toBe('2');
   });
 
   it('✅ 最後一關同意 → 執行者與去向清空', async () => {
@@ -376,7 +441,8 @@ describe('process.proceed', () => {
     await proceedHandler(event);
 
     expect(event.record.current_approvers.value).toEqual([]);
-    expect(event.record.next_state.value).toBe('');
+    expect(event.record.next_approvers.value).toEqual([{ code: 'user.p2' }]); // 同意不動
+    expect(event.record.next_state.value).toBe(APPROVING); // 本次條件欄位，不動
   });
 
   it('🔑 全員會簽未簽完：只記簽名，指標與去向都不動', async () => {

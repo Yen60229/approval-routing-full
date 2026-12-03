@@ -94,6 +94,7 @@ const Config = Object.freeze({
     SKIP_TITLE_LEVELS:   'skip_title_levels',
     ROLE_ID:             'role_id',
     STEP_SIGNING_MODE:   'step_signing_mode',
+    STEP_STATE:          'step_state',
   }),
   SEGMENT_TYPE_OPTIONS: Object.freeze({
     EMPLOYEE_CHAIN: '員工鏈段',
@@ -129,6 +130,7 @@ const Config = Object.freeze({
   ADAPTER_FIELDS: Object.freeze({
     APPROVER_CHAIN:    'approver_chain',
     CURRENT_APPROVERS: 'current_approvers',
+    NEXT_APPROVERS:    'next_approvers',
     CURRENT_STEP:      'current_step',
     TOTAL_STEPS:       'total_steps',
     NEXT_STATE:        'next_state',

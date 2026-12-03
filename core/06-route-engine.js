@@ -29,6 +29,8 @@
  *   2026-09-01  Jimmy/Claude  P8 Phase C：逐段展開抽為 expandRouteSegments（不解析 holder），
  *                              buildChainForForm 降為「展開 + finalizeChain」。
  *                              產生器算 K 值要展開 ~80 個起點角色，只需要鏈長
+ *   2026-10-29  Jimmy/Claude  指定角色段的關卡狀態改讀 route_steps.step_state
+ *                              （預設簽核中），不再一律停在經辦人確認中
  */
 (() => {
   'use strict';
@@ -167,8 +169,10 @@
         }
 
         visited.add(roleId);
-        // 指定角色段的關卡停在「經辦人確認中」——與主管簽核區分開
-        steps.push({ role, signingModeOverride: override, stepState: STATUS.HANDLER });
+        // 指定角色不一定是經辦（可能是指定的部長、主管），停在哪個狀態由 736 設定；
+        // 沒設定或欄位還沒加 → 簽核中
+        const stepState = cell(row, RSF.STEP_STATE) === STATUS.HANDLER ? STATUS.HANDLER : STATUS.APPROVING;
+        steps.push({ role, signingModeOverride: override, stepState });
 
       } else {
         return { ok: false, steps: [], error: `${stepLabel}：未知的段類型「${segType}」` };

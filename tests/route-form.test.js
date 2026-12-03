@@ -12,7 +12,7 @@ const { validateRouteSteps } = window.ApprovalRouting.RouteFormInternals;
 const EMP = '員工鏈段';
 const FIX = '指定角色段';
 
-const row = ({ seg = '', roleId = '', stopAt = '', skip = [], mode = '', stepNo = '' } = {}) => ({
+const row = ({ seg = '', roleId = '', stopAt = '', skip = [], mode = '', stepNo = '', state = '' } = {}) => ({
   value: {
     step_no:             { value: stepNo },
     segment_type:        { value: seg },
@@ -20,6 +20,7 @@ const row = ({ seg = '', roleId = '', stopAt = '', skip = [], mode = '', stepNo 
     stop_at_title_level: { value: stopAt },
     skip_title_levels:   { value: skip },
     step_signing_mode:   { value: mode },
+    step_state:          { value: state },
   },
 });
 
@@ -52,6 +53,17 @@ describe('validateRouteSteps', () => {
 
   it('✅ 員工鏈段「任一人簽」可以', () => {
     expect(validateRouteSteps([row({ seg: EMP, mode: '任一人簽' })], KNOWN)).toEqual([]);
+  });
+
+  it('🔒 員工鏈段選「經辦人確認中」→ 錯（員工鏈段是主管簽核）', () => {
+    const e = validateRouteSteps([row({ seg: EMP, state: '經辦人確認中' })], KNOWN);
+    expect(e).toHaveLength(1);
+    expect(e[0]).toContain('關卡狀態');
+  });
+
+  it('✅ 指定角色段兩種關卡狀態都可以', () => {
+    expect(validateRouteSteps([row({ seg: FIX, roleId: 'ROLE_ACC', state: '經辦人確認中' })], KNOWN)).toEqual([]);
+    expect(validateRouteSteps([row({ seg: FIX, roleId: 'ROLE_ACC', state: '簽核中' })], KNOWN)).toEqual([]);
   });
 
   it('✅ 乾淨的指定角色段（角色存在）→ 無錯', () => {
