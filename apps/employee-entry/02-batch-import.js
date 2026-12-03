@@ -27,6 +27,7 @@
  *   2026-12-03  Jimmy/Claude  UI 改版：匯入鈕改主色膠囊鈕、說明字放大；匯入前檢查視窗改用共用樣式
  *                             （問題清單用黃色提示框、可匯入筆數放大），標題拿掉「Dry Run」；
  *                             問題清單內容先跳脫再顯示（內容來自 CSV）
+ *   2026-12-03  Jimmy/Claude  選擇檔案改成自己的按鈕＋檔名框（原生欄位藏起來），沒選檔時匯入鈕不能按
  */
 (() => {
   'use strict';
@@ -347,17 +348,45 @@
     wrapper.className = 'ar-ui';
     wrapper.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:8px 0;';
 
+    // 原生檔案欄位外觀改不了（「選擇檔案／未選擇任何檔案」字小又跟瀏覽器語言走），
+    // 所以藏起來，改用自己的按鈕＋檔名框；點按鈕時轉給原生欄位開檔案視窗
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
     fileInput.id = INPUT_ID;
     fileInput.accept = '.csv';
-    fileInput.style.cssText = 'font-size:15px;font-family:var(--ar-font);';
+    fileInput.hidden = true;
+
+    const pickBtn = document.createElement('button');
+    pickBtn.type = 'button';
+    pickBtn.className = 'ar-btn ar-btn--secondary';
+    pickBtn.textContent = '選擇 CSV 檔案';
+    pickBtn.addEventListener('click', () => fileInput.click());
+
+    // 檔名框：沒選檔時灰字提示，選了就顯示檔名
+    const fileName = document.createElement('span');
+    fileName.style.cssText =
+      'display:inline-flex;align-items:center;min-width:200px;max-width:320px;height:40px;' +
+      'padding:0 14px;box-sizing:border-box;border:1px dashed var(--ar-line-strong);border-radius:10px;' +
+      'background:var(--ar-bg-soft);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
 
     const btn = document.createElement('button');
     btn.id = BTN_ID;
     btn.textContent = '批量匯入';
     btn.type = 'button';
     btn.className = 'ar-btn ar-btn--primary';
+
+    // 依目前選的檔案更新檔名框與匯入鈕（沒選檔就不能按匯入）
+    const syncFileState = () => {
+      const file = fileInput.files?.[0];
+      fileName.textContent = file ? file.name : '尚未選擇檔案';
+      fileName.title = file ? file.name : '';
+      fileName.style.color = file ? 'var(--ar-ink)' : 'var(--ar-text-3)';
+      fileName.style.borderStyle = file ? 'solid' : 'dashed';
+      fileName.style.fontWeight = file ? '700' : '400';
+      btn.disabled = !file;
+    };
+    fileInput.addEventListener('change', syncFileState);
+    syncFileState();
     btn.addEventListener('click', async () => {
       try {
         await handleImport();
@@ -377,6 +406,8 @@
     hint.className = 'ar-note';
 
     wrapper.appendChild(fileInput);
+    wrapper.appendChild(pickBtn);
+    wrapper.appendChild(fileName);
     wrapper.appendChild(btn);
     wrapper.appendChild(hint);
 
